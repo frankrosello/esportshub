@@ -1853,3 +1853,45 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 :root body #dashboardShell #pageContent #concerns .hud-concern-library .eh-concern-toolbar input[type="search"] {
   display:block!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;box-sizing:border-box;
 }
+
+/* Keep the Teams heading independent of the number of accessible teams. */
+:root body #dashboardShell #pageContent [data-panel=teams]>.eh-heading {
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+  gap:12px 16px!important;align-items:center!important;min-width:0!important;
+}
+:root body #dashboardShell #pageContent [data-panel=teams]>.eh-heading>h1 {
+  grid-column:1!important;grid-row:1!important;min-width:0!important;
+}
+:root body #dashboardShell #pageContent [data-panel=teams]>.eh-heading>p {
+  grid-column:1/-1!important;grid-row:2!important;width:100%!important;
+  min-width:0!important;max-width:none!important;margin:0!important;
+  word-break:normal!important;overflow-wrap:break-word!important;
+}
+:root body #dashboardShell #pageContent [data-panel=teams]>.eh-heading>.eh-page-heading-actions {
+  display:contents!important;margin:0!important;
+}
+:root body #dashboardShell #pageContent [data-panel=teams]>.eh-heading .hud-join-team {
+  grid-column:2!important;grid-row:1!important;justify-self:end!important;
+  align-self:center!important;white-space:nowrap!important;position:static!important;margin:0!important;
+}
+:root body #dashboardShell #pageContent [data-panel=teams]>.eh-heading .hud-team-header-selector {
+  grid-column:1/-1!important;grid-row:3!important;justify-self:stretch!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;
+}
+@media(min-width:901px){
+  :root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror {
+    display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))!important;
+    gap:6px!important;width:100%!important;min-width:0!important;
+  }
+  :root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror>.eh-team-game-filter {
+    grid-column:1/-1!important;width:100%!important;min-width:0!important;
+  }
+  :root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror>.eh-pick {
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    border:1px solid var(--border)!important;white-space:normal!important;overflow-wrap:anywhere;
+  }
+  :root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror>.eh-pick.active {
+    border-bottom-color:var(--hud-highlight)!important;
+  }
+}
