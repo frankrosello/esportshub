@@ -1845,3 +1845,11 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 #dashboardShell .eh-schedule-filter>select.eh-team-game-filter {margin:0!important;}
 #dashboardShell .eh-following-options>[hidden] {display:none!important;}
 @media(max-width:900px){#dashboardShell .eh-schedule-filter>select.eh-team-game-filter {width:100%;}#dashboardShell select.eh-team-game-filter {max-width:100%;}}
+
+/* Keep concern search flush with the available conversation-list width. */
+:root body #dashboardShell #pageContent #concerns .hud-concern-library .eh-concern-toolbar {
+  display:block!important;align-self:stretch!important;width:auto!important;max-width:none!important;min-width:0!important;box-sizing:border-box;
+}
+:root body #dashboardShell #pageContent #concerns .hud-concern-library .eh-concern-toolbar input[type="search"] {
+  display:block!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;box-sizing:border-box;
+}
