@@ -203,7 +203,7 @@ async function loadMemberDirectory(){
   const previous=$('memberUser').value;
   listOptions($('memberUser'),directory,u=>u.name+(u.username?' · @'+u.username:''));
   if(directory.some(u=>u.id===previous))$('memberUser').value=previous;
-  $('memberTeamFilter').innerHTML='<option value="">All teams</option><option value="unassigned">Unassigned players</option>'+s.teams.map(t=>`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name+' · '+t.game_name)}</option>`).join('');
+  $('memberTeamFilter').innerHTML='<option value="">All Teams</option><option value="unassigned">Unassigned players</option>'+s.teams.map(t=>`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name+' · '+t.game_name)}</option>`).join('');
   $('memberTeamFilter').value=s.memberTeamFilter||'';attachTeamGameFilter($('memberTeamFilter'),s.teams||[]);renderMemberDirectory();
   listOptions($('memberGame'),s.games,g=>g.name);
   $('memberTeam').innerHTML='<option value="">Unassigned</option>'+s.teams.map(t=>`<option value="${escapeHtml(t.id)}">${escapeHtml(t.game_name+' / '+t.name)}</option>`).join('');
@@ -648,7 +648,7 @@ function renderSchedule(){
   const box=$('events');box.replaceChildren();
   const bar=schEl('div','sch-bar');
   const teamLabel=schEl('label','eh-schedule-filter','Team '),teamSelect=document.createElement('select');teamSelect.setAttribute('aria-label','Schedule team filter');
-  if((s.teams||[]).length>1){const all=document.createElement('option');all.value='all';all.textContent='All teams';teamSelect.append(all);}
+  if((s.teams||[]).length>1){const all=document.createElement('option');all.value='all';all.textContent='All Teams';teamSelect.append(all);}
   for(const team of s.teams||[]){const option=document.createElement('option');option.value=team.id;option.textContent=`${team.name} · ${team.game_name}`;teamSelect.append(option);}
   teamSelect.value=s.scheduleScope==='all'&&s.teams.length>1?'all':s.team?.id||'';teamSelect.disabled=!s.teams.length;
   teamSelect.onchange=async()=>{teamSelect.disabled=true;try{if(teamSelect.value==='all'){s.scheduleScope='all';s.scheduleAllEvents=null;await loadAllScheduleEvents();}else{const team=s.teams.find(t=>t.id===teamSelect.value);s.scheduleRequest=(s.scheduleRequest||0)+1;s.scheduleLoading=false;s.scheduleScope='';if(team)await selectTeam(team);}}catch(error){notify(error.message,true);renderSchedule();}finally{teamSelect.disabled=!s.teams.length;}};teamLabel.append(teamSelect);bar.append(teamLabel);attachTeamGameFilter(teamSelect,s.teams||[]);

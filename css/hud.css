@@ -1843,7 +1843,7 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 #dashboardShell select.eh-team-game-filter {min-width:0;max-width:100%;margin:0 0 6px!important;font-size:12px!important;}
 #dashboardShell #teamsMirror>select.eh-team-game-filter {flex:1 0 100%;grid-column:1/-1;width:100%!important;}
 #dashboardShell .eh-team-picker>select.eh-team-game-filter {width:100%!important;}
-#dashboardShell .eh-schedule-filter>select.eh-team-game-filter {margin:0!important;}
+#dashboardShell .eh-schedule-filter>select {margin:0!important;font-size:12px!important;}
 #dashboardShell .eh-following-options>[hidden] {display:none!important;}
 @media(max-width:900px){#dashboardShell .eh-schedule-filter>select.eh-team-game-filter {width:100%;}#dashboardShell select.eh-team-game-filter {max-width:100%;}}
 
