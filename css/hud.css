@@ -1408,6 +1408,7 @@ body #sidebarTooltip{position:fixed;inset:auto;margin:0;padding:6px 11px;backgro
 #dashboardShell .eh-floating-role-icon{z-index:1}
 /* Match the floating notification control to the role selector surface. */
 :root body #dashboardShell .top-actions #notificationsButton{background:var(--bg)!important}
+:root body #dashboardShell .top-actions #notificationsButton:is(:hover,[aria-expanded=true]){border-color:var(--hud-highlight)!important;background:var(--hud-nav-soft)!important}
 
 /* Role viewing is a personal setting; the floating tools retain only notifications. */
 :root body #dashboardShell [data-settings-panel=dashboard] .eh-settings-role-control:not(.hidden){display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:9px!important;padding:0 0 20px!important;margin:0 0 20px!important;border:0!important;border-bottom:1px solid var(--border)!important;background:transparent!important}
@@ -1711,12 +1712,12 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 .im-thread.has-conversation:has(.im-status:empty) {grid-template-rows:auto auto minmax(0,1fr) auto;}
 @media(min-width:901px) {
   :root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) .topbar {
-    display:flex!important; position:static!important; height:auto!important; min-height:54px!important;
+    display:flex!important; position:relative!important; inset:auto!important; z-index:70; height:auto!important; min-height:54px!important;
     padding:8px 16px!important; border-bottom:1px solid var(--border)!important;
     background:var(--surface)!important; justify-content:flex-end!important;
   }
   :root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) .top-actions {
-    position:static!important; padding:0!important; border:0!important; box-shadow:none!important;
+    position:relative!important; inset:auto!important; padding:0!important; border:0!important; box-shadow:none!important;
   }
 }
 @media(max-width:900px) {
@@ -1823,8 +1824,8 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 #concerns .hud-concern-reply .eh-document {min-height:70px!important;}
 #concerns .hud-concern-reply [role=status]:empty {display:none;}
 @media(min-width:901px){
-  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .topbar {display:flex!important;position:static!important;height:auto!important;min-height:54px!important;padding:8px 16px!important;border-bottom:1px solid var(--border)!important;background:var(--surface)!important;justify-content:flex-end!important;}
-  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .top-actions {position:static!important;padding:0!important;border:0!important;box-shadow:none!important;}
+  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .topbar {display:flex!important;position:relative!important;inset:auto!important;z-index:70;height:auto!important;min-height:54px!important;padding:8px 16px!important;border-bottom:1px solid var(--border)!important;background:var(--surface)!important;justify-content:flex-end!important;}
+  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .top-actions {position:relative!important;inset:auto!important;padding:0!important;border:0!important;box-shadow:none!important;}
 }
 @media(max-width:900px){
   :root body #dashboardShell #pageContent #concerns .hud-concern-workspace {display:block;}
