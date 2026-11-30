@@ -1684,3 +1684,52 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 .eh-linked-devices .eh-device-remember{display:inline-flex;align-items:center;gap:8px;width:auto;min-height:36px;margin:0;color:var(--ink)}
 .eh-linked-devices .eh-device-remember input[type="checkbox"]{appearance:auto;accent-color:var(--accent);display:inline-block;width:16px;height:16px;min-width:16px;min-height:0;flex:none;margin:0;padding:0}
 .eh-linked-devices .eh-device-remember input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+
+/* Messaging is a continuous workspace, not a dashboard card. */
+:root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) #pageContent {
+  padding:0!important; margin:0!important; max-width:none!important; width:100%!important;
+}
+:root body #dashboardShell #pageContent [data-panel="messages"]>.eh-heading {
+  display:none!important;
+}
+:root body #dashboardShell #pageContent [data-panel="messages"]>.im-layout {
+  height:var(--im-viewport-height,100dvh)!important;
+  min-height:0!important; max-height:none!important; width:100%!important;
+  margin:0!important; padding:0!important; border:0!important;
+  border-radius:0!important; box-shadow:none!important; clip-path:none!important;
+  overflow:hidden!important;
+}
+:root body #dashboardShell #pageContent .im-layout::before,
+:root body #dashboardShell #pageContent .im-layout::after {display:none!important;}
+.im-buddy-list {flex:1 1 auto; min-height:0; overscroll-behavior:contain;}
+.im-thread {overflow:hidden; min-height:0;}
+.im-thread-heading,.im-composer {min-width:0;}
+.im-composer {margin:0!important; padding-bottom:max(12px,env(safe-area-inset-bottom));}
+.im-status:empty {display:none;}
+.im-thread.has-conversation {grid-template-rows:auto auto minmax(0,1fr) auto auto;}
+.im-thread.has-conversation:has(.im-status:empty) {grid-template-rows:auto auto minmax(0,1fr) auto;}
+@media(min-width:901px) {
+  :root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) .topbar {
+    display:flex!important; position:static!important; height:auto!important; min-height:54px!important;
+    padding:8px 16px!important; border-bottom:1px solid var(--border)!important;
+    background:var(--surface)!important; justify-content:flex-end!important;
+  }
+  :root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) .top-actions {
+    position:static!important; padding:0!important; border:0!important; box-shadow:none!important;
+  }
+}
+@media(max-width:900px) {
+  :root body #dashboardShell #pageContent [data-panel="messages"]>.im-layout {
+    display:block!important;
+  }
+  .im-layout .im-buddies {height:100%;border-right:0;}
+  .im-layout .im-thread {display:none;height:100%;}
+  .im-layout.im-thread-open .im-buddies {display:none;}
+  .im-layout.im-thread-open .im-thread {display:grid;}
+  :root body #dashboardShell #pageContent .im-thread-heading>.im-icon:first-child {display:inline-flex!important;}
+  .im-composer-actions small {display:none;}
+  .im-composer textarea {font-size:16px!important;}
+  .im-thread-heading {min-height:52px;}
+  .im-history-search {margin-block:6px!important;}
+}
