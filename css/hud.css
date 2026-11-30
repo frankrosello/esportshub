@@ -1779,3 +1779,60 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
   .im-layout .im-composer {padding:10px 12px max(10px,env(safe-area-inset-bottom));}
   .im-layout .im-composer textarea {height:64px!important;min-height:64px!important;}
 }
+
+
+/* Team Concerns uses the same edge-to-edge workspace as Messages. */
+:root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) #pageContent {
+  padding:0!important;margin:0!important;max-width:none!important;width:100%!important;
+}
+:root body #dashboardShell #pageContent [data-panel="concerns"]>.eh-heading {display:none!important;}
+:root body #dashboardShell #pageContent #concerns .hud-concern-workspace {
+  display:grid;grid-template-columns:265px minmax(0,1fr);gap:0!important;align-items:stretch;
+  height:var(--concern-viewport-height,100dvh);min-height:0;overflow:hidden;background:var(--surface);
+}
+:root body #dashboardShell #pageContent #concerns :is(.hud-concern-library,.hud-concern-detail) {
+  padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;
+  border-radius:0!important;min-height:0;min-width:0;overflow:hidden!important;background:var(--surface)!important;
+}
+#concerns :is(.hud-concern-library,.hud-concern-detail)::before,
+#concerns :is(.hud-concern-library,.hud-concern-detail)::after {display:none!important;}
+:root body #dashboardShell #pageContent #concerns .hud-concern-library {
+  display:flex;flex-direction:column;border-right:1px solid var(--border)!important;
+}
+.hud-concern-library-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:68px;padding:14px 12px;border-bottom:1px solid var(--border);}
+.hud-concern-library-heading h2 {margin:0!important;font-size:16px!important;line-height:1.2!important;}
+#concerns .hud-concern-library-heading #newConcern {flex:none;margin:0!important;font-size:10px!important;padding:7px!important;}
+#concerns .hud-concern-library .eh-note-category-row {padding:12px 12px 0;margin:0!important;}
+#concerns .hud-concern-library .eh-note-tabs {display:flex;flex-wrap:wrap;}
+#concerns .hud-concern-library .eh-note-tabs button {flex:1;padding:6px!important;font-size:10px!important;white-space:normal;}
+#concerns .hud-concern-library .eh-concern-toolbar {margin:12px!important;}
+#concerns .hud-concern-library .eh-reports-total {padding:0 12px;margin:0 0 8px!important;}
+#concerns .hud-concern-library .eh-concern-list {flex:1;min-height:0;max-height:none!important;overflow:auto;overscroll-behavior:contain;padding:0 12px 16px;}
+#concerns .hud-concern-detail {display:flex;flex-direction:column;}
+#concerns .hud-concern-detail>.eh-muted {margin:auto!important;padding:20px;}
+#concerns .hud-concern-detail .eh-conversation-thread {display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
+#concerns .hud-concern-detail .eh-conversation-thread>.eh-row {flex:none;min-height:68px;margin:0!important;padding:14px 20px!important;border-bottom:1px solid var(--border);}
+#concerns .hud-concern-detail .eh-conversation-thread>.eh-row h2 {margin:0!important;font-size:17px!important;}
+#concerns .hud-concern-detail .eh-conversation-thread>[data-thread] {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 20px 16px;}
+#concerns .hud-concern-detail .eh-conversation-thread>[data-status] {flex:none;margin:0;padding:0 20px;}
+#concerns .hud-concern-detail .eh-conversation-thread>[data-status]:empty {display:none;}
+#concerns .hud-concern-reply {flex:none;border-top:1px solid var(--border);padding:12px 18px max(12px,env(safe-area-inset-bottom));max-height:45%;overflow:auto;}
+#concerns .hud-concern-reply:empty {display:none;}
+#concerns .hud-concern-reply form {margin:0!important;}
+#concerns .hud-concern-reply h3 {margin:0 0 8px!important;font-size:12px!important;}
+#concerns .hud-concern-reply .eh-document {min-height:70px!important;}
+#concerns .hud-concern-reply [role=status]:empty {display:none;}
+@media(min-width:901px){
+  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .topbar {display:flex!important;position:static!important;height:auto!important;min-height:54px!important;padding:8px 16px!important;border-bottom:1px solid var(--border)!important;background:var(--surface)!important;justify-content:flex-end!important;}
+  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .top-actions {position:static!important;padding:0!important;border:0!important;box-shadow:none!important;}
+}
+@media(max-width:900px){
+  :root body #dashboardShell #pageContent #concerns .hud-concern-workspace {display:block;}
+  :root body #dashboardShell #pageContent #concerns .hud-concern-library {height:100%;border-right:0!important;}
+  :root body #dashboardShell #pageContent #concerns .hud-concern-detail {display:none;height:100%;}
+  :root body #dashboardShell #pageContent #concerns .is-thread-open .hud-concern-library {display:none;}
+  :root body #dashboardShell #pageContent #concerns .is-thread-open .hud-concern-detail {display:flex;}
+  #concerns .hud-concern-library-heading,#concerns .hud-concern-detail .eh-conversation-thread>.eh-row {min-height:56px;padding:10px 14px!important;}
+  #concerns .hud-concern-detail .eh-conversation-thread>[data-thread] {padding:0 14px 12px;}
+  #concerns .hud-concern-reply {padding:10px 12px max(10px,env(safe-area-inset-bottom));}
+}
