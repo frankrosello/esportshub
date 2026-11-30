@@ -1881,6 +1881,12 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
   padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;
 }
 @media(min-width:901px){
+  :root body #dashboardShell #pageContent [data-panel=teams]>.eh-heading>p {
+    grid-column:1!important;
+  }
+  :root body #dashboardShell #pageContent [data-panel=teams]>.eh-heading .hud-join-team {
+    grid-row:2!important;
+  }
   :root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror {
     display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))!important;
     gap:6px!important;width:100%!important;min-width:0!important;
