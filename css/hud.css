@@ -1733,3 +1733,49 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
   .im-thread-heading {min-height:52px;}
   .im-history-search {margin-block:6px!important;}
 }
+
+
+/* Match Team Concerns' library, inline thread and accent connector treatment. */
+:root body #dashboardShell #pageContent .im-layout {background:var(--surface)!important;}
+.im-layout .im-buddies,.im-layout .im-thread,.im-layout .im-empty {background:var(--surface);}
+.im-layout .im-buddies-heading {min-height:68px;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);margin-bottom:12px;}
+.im-layout .im-buddies-heading h2 {flex:1;font-size:17px!important;line-height:1.2!important;}
+.im-layout .im-buddy-list {padding:0 12px 16px;}
+:root body #dashboardShell #pageContent .im-layout button.im-contact {
+  border:0!important;border-bottom:1px solid var(--border)!important;
+  padding:14px 10px!important;min-height:64px;
+}
+:root body #dashboardShell #pageContent .im-layout button.im-contact.is-selected {
+  background:var(--hud-nav-soft,var(--accent-bg))!important;
+  box-shadow:inset 3px 0 var(--hud-highlight)!important;
+}
+:root body #dashboardShell #pageContent .im-layout button.im-contact:not(.is-selected):hover {
+  background:var(--hud-nav-soft,var(--accent-bg))!important;
+}
+.im-layout .im-contact-copy strong {font-size:13px;line-height:1.4;overflow-wrap:anywhere;}
+.im-layout .im-list-label {margin:18px 10px 8px!important;}
+.im-layout .im-thread-heading {padding:14px 20px;background:var(--surface);}
+.im-layout .im-peer h2,.im-layout .im-peer>div>.im-profile-link {font-size:17px!important;font-weight:700!important;line-height:1.2!important;}
+.im-layout .im-transcript {padding:0 20px 16px;}
+.im-layout .im-message {
+  border:0;border-left:3px solid var(--hud-detail-connector,var(--border));
+  border-radius:0;background:none;padding:6px 0 6px 12px;margin:14px 0;
+}
+.im-layout .im-message.is-mine {border-left-color:var(--hud-highlight);}
+.im-layout .im-message header {align-items:center;}
+.im-layout .im-message header strong {color:var(--ink);font-size:13px;font-weight:700;}
+.im-layout .im-message-content {font-size:13px;line-height:1.65;}
+.im-layout .im-date-divider {margin:18px 0;}
+.im-layout .im-composer {border-top:1px solid var(--border);padding:14px 18px max(14px,env(safe-area-inset-bottom));background:var(--surface);}
+:root body #dashboardShell #pageContent .im-layout :is(.im-contact-search,.im-history-search,.im-composer textarea) {
+  background:var(--bg)!important;border:1px solid var(--border)!important;border-radius:0!important;box-shadow:none!important;
+}
+.im-layout .im-composer textarea {height:90px!important;min-height:90px!important;}
+@media(max-width:900px){
+  .im-layout .im-buddies-heading,.im-layout .im-thread-heading {min-height:56px;padding:10px 14px;}
+  .im-layout .im-peer>div>.im-profile-link {font-size:15px!important;}
+  .im-layout .im-transcript {padding:0 14px 12px;}
+  .im-layout .im-message {margin:12px 0;padding-left:10px;}
+  .im-layout .im-composer {padding:10px 12px max(10px,env(safe-area-inset-bottom));}
+  .im-layout .im-composer textarea {height:64px!important;min-height:64px!important;}
+}
