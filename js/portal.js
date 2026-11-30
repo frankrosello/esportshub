@@ -868,16 +868,26 @@ showAvailabilityPeriod(36);
 function renderNeccSettings(box,team=s.team){
  if(!team||!canSyncTeam(team))return;
  const teamId=team.id,section=schEl('section','eh-necc-settings'),heading=schEl('h3','','NECC Match Sync');section.append(heading);
- const form=document.createElement('form'),label=document.createElement('label');label.textContent='NECC team link';
+ const form=document.createElement('form'),label=document.createElement('label');label.textContent='NECC team or calendar link';
  const input=document.createElement('input');input.type='url';input.required=true;input.placeholder='https://necc.v1.leagueos.gg/league/teams/…';label.append(input);
- const enabledLabel=document.createElement('label'),enabled=document.createElement('input');enabled.type='checkbox';enabled.checked=true;enabled.style.width='auto';enabledLabel.append(enabled,document.createTextNode(' Enable automatic syncing'));
- const save=schEl('button','eh-btn tiny','Save settings');save.type='submit';const sync=schEl('button','eh-btn tiny','Sync now');sync.type='button';sync.disabled=true;
- const status=schEl('p','eh-muted','Loading sync settings…');status.setAttribute('role','status');form.append(label,enabledLabel,save,document.createTextNode(' '),sync,status);section.append(form);box.append(section);
+ const playoffLabel=document.createElement('label');playoffLabel.textContent='Separate playoff calendar (optional)';const playoffInput=document.createElement('input');playoffInput.type='url';playoffInput.placeholder='https://api.leagueos.gg/league/ics/…/matches.ics';playoffLabel.append(playoffInput,schEl('small','eh-muted','Only needed if LeagueOS publishes playoffs separately. Use the same NECC team’s calendar link.'));
+ const enabledLabel=document.createElement('label'),enabled=document.createElement('input');enabled.type='checkbox';enabled.checked=true;enabled.style.width='auto';enabledLabel.append(enabled,document.createTextNode(' Enable daily automatic syncing'));
+ const save=schEl('button','eh-btn tiny','Save settings');save.type='submit';
+ const sync=schEl('button','eh-btn tiny','Sync schedule now'),results=schEl('button','eh-btn tiny','Sync results now');sync.type=results.type='button';
+ const status=schEl('p','eh-muted','Loading sync settings…');status.setAttribute('role','status');form.append(label,playoffLabel,enabledLabel,save,document.createTextNode(' '),sync,document.createTextNode(' '),results,status);section.append(form);box.append(section);
  const url=`/teams/${encodeURIComponent(teamId)}/necc`;
- async function load(){try{const c=await api(url);if(!section.isConnected)return;input.value=c?.team_url||'';enabled.checked=c?!!c.enabled:true;sync.disabled=!c;status.textContent=c?`${c.enabled?'Auto-sync enabled (requires Worker Cron Trigger).':'Auto-sync paused.'} Last successful sync: ${c.last_synced?fmt(c.last_synced):'Never'}.${c.last_error?' Last error: '+c.last_error:''}`:'Save your NECC team link, then select Sync now.';}catch(e){status.textContent=e.message;}}
- form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{await api(url,'PUT',{url:input.value.trim(),enabled:enabled.checked});await load();}catch(e){status.textContent=e.message;}finally{save.disabled=false;}};
- sync.onclick=async()=>{sync.disabled=true;status.textContent='Syncing NECC matches…';try{const r=await api(url+'/sync','POST',{});if(s.team?.id===teamId)await selectTeam(s.team);await load();notify(`NECC sync complete: ${r.matched} matches processed. ${r.results?.enabled?`${r.results.synced} results updated, ${r.results.pending||0} not published yet, ${r.results.failed} failed.`:'Result page syncing requires Cloudflare Browser Rendering setup.'}`);}catch(e){status.textContent=e.message;}finally{sync.disabled=false;}};
- void load();
+ let configured=false,busy=true;
+ function controls(){save.disabled=busy;input.disabled=playoffInput.disabled=busy;enabled.disabled=busy;sync.disabled=results.disabled=busy||!configured;}
+ async function load(){
+  const c=await api(url);if(!section.isConnected)return;
+  configured=!!c?.team_url;input.value=c?.feed_url||c?.team_url||'';playoffInput.value=c?.playoff_feed_url||'';enabled.checked=c?!!c.enabled:true;
+  status.textContent=configured?`${c.enabled?'Daily sync enabled (requires the Worker daily Cron Trigger).':'Automatic sync paused.'} Last successful schedule sync: ${c.last_synced?fmt(c.last_synced):'Never'}.${c.last_error?' Last error: '+c.last_error:''}`:'Save your NECC team or LeagueOS calendar link, then select Sync schedule now.';
+ }
+ async function run(action){if(busy)return;busy=true;controls();try{await action();}catch(e){if(section.isConnected)status.textContent=e.message;}finally{busy=false;controls();}}
+ form.onsubmit=e=>{e.preventDefault();void run(async()=>{await api(url,'PUT',{url:input.value.trim(),playoffUrl:playoffInput.value.trim(),enabled:enabled.checked});await load();});};
+ sync.onclick=()=>void run(async()=>{status.textContent='Importing NECC schedule…';const r=await api(url+'/sync','POST',{mode:'schedule'});if(s.team?.id===teamId)await selectTeam(s.team);await load();const summary=`NECC schedule synced: ${r.matched} matches processed, ${r.playoffs||0} playoff games.${r.skipped?` ${r.skipped} entries awaiting valid schedule data.`:''}`;if(r.warnings?.length){status.textContent=summary+' '+r.warnings.join(' ');notify('NECC calendar sync partially completed.',true);}else notify(summary);});
+ results.onclick=()=>void run(async()=>{status.textContent='Checking published NECC results…';const r=await api(url+'/sync','POST',{mode:'results'});if(s.team?.id===teamId)await selectTeam(s.team);await load();if(!r.results?.enabled){status.textContent='Result sync requires Cloudflare Browser Rendering setup.';return;}notify(`NECC results: ${r.results.synced} updated, ${r.results.pending||0} not published yet, ${r.results.failed} failed.`);});
+ controls();busy=false;void run(load);
 }
 
 async function deleteTeamEvent(event,button){
