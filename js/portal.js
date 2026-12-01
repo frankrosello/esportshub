@@ -885,7 +885,7 @@ function renderNeccSettings(box,team=s.team){
  }
  async function run(action){if(busy)return;busy=true;controls();try{await action();}catch(e){if(section.isConnected)status.textContent=e.message;}finally{busy=false;controls();}}
  form.onsubmit=e=>{e.preventDefault();void run(async()=>{await api(url,'PUT',{url:input.value.trim(),playoffUrl:playoffInput.value.trim(),enabled:enabled.checked});await load();});};
- sync.onclick=()=>void run(async()=>{status.textContent='Importing NECC schedule…';const r=await api(url+'/sync','POST',{mode:'schedule'});if(s.team?.id===teamId)await selectTeam(s.team);await load();const summary=`NECC schedule synced: ${r.matched} matches processed, ${r.playoffs||0} playoff games.${r.skipped?` ${r.skipped} entries awaiting valid schedule data.`:''}`;if(r.warnings?.length){status.textContent=summary+' '+r.warnings.join(' ');notify('NECC calendar sync partially completed.',true);}else notify(summary);});
+ sync.onclick=()=>void run(async()=>{status.textContent='Importing NECC schedule…';const r=await api(url+'/sync','POST',{mode:'schedule'});let stage;try{status.textContent='Schedule imported. Checking playoff labels…';stage=await checkNeccStages(teamId);if(!stage.stages?.enabled)r.warnings=[...(r.warnings||[]),'Playoff label checks require Browser Rendering.'];else if(stage.stages.failed)r.warnings=[...(r.warnings||[]),stage.stages.failed+' match pages could not be checked.'];}catch(error){r.warnings=[...(r.warnings||[]),'Playoff labels: '+error.message];}if(s.team?.id===teamId)await selectTeam(s.team);await load();const summary=`NECC schedule synced: ${r.matched} matches processed, ${r.playoffs||0} playoff games from calendar metadata, ${stage?.stages?.playoffs||0} verified from match pages.${r.skipped?` ${r.skipped} entries awaiting valid schedule data.`:''}`;if(r.warnings?.length){status.textContent=summary+' '+r.warnings.join(' ');notify('NECC calendar sync partially completed.',true);}else notify(summary);});
  results.onclick=()=>void run(async()=>{status.textContent='Checking published NECC results…';const r=await api(url+'/sync','POST',{mode:'results'});if(s.team?.id===teamId)await selectTeam(s.team);await load();if(!r.results?.enabled){status.textContent='Result sync requires Cloudflare Browser Rendering setup.';return;}notify(`NECC results: ${r.results.synced} updated, ${r.results.pending||0} not published yet, ${r.results.failed} failed.`);});
  controls();busy=false;void run(load);
 }
@@ -959,14 +959,75 @@ function editEventResult(event){
 
 function canSyncTeam(team){return !!team&&managesGame(team.game_id);}
 function canViewMatchSync(){return !!s.me&&(admin()||(s.teams||[]).some(canSyncTeam));}
+function neccTeamName(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function neccGameName(value){
+ const name=neccTeamName(value).replace(/ /g,'');
+ const aliases={cs2:'counterstrike2',counterstrike2:'counterstrike2',lol:'leagueoflegends',leagueoflegends:'leagueoflegends',marvelrivals:'marvelrivals',overwatch:'overwatch',overwatch2:'overwatch',r6siege:'rainbowsixsiege',rainbowsixsiege:'rainbowsixsiege',rl:'rocketleague',rocketleague:'rocketleague',ssbu:'supersmashbrosultimate',supersmashbrosultimate:'supersmashbrosultimate',thefinals:'thefinals',valorant:'valorant'};
+ return aliases[name]||name;
+}
+function suggestNeccTeam(candidate,teams){
+ const name=neccTeamName(candidate.name),game=neccGameName(candidate.game);
+ if(!name)return '';
+ const eligible=teams.filter(team=>neccGameName(team.game_name)===game),exact=eligible.filter(team=>neccTeamName(team.name)===name);
+ if(exact.length) return exact.length===1?String(exact[0].id):'';
+ const qualified=eligible.filter(team=>{const local=neccTeamName(team.name);return name.length>=4&&local.length>=4&&(local.endsWith(' '+name)||name.endsWith(' '+local));});
+ return qualified.length===1?String(qualified[0].id):'';
+}
+async function checkNeccStages(teamId){
+ return api(`/teams/${encodeURIComponent(teamId)}/necc/sync`,'POST',{mode:'stages'});
+}
+function renderNeccUniversity(box,teams,onLinked){
+ const section=schEl('section','eh-necc-settings'),title=schEl('h3','','University NECC Sync'),form=document.createElement('form'),label=document.createElement('label'),input=document.createElement('input');
+ label.textContent='University NECC link';input.type='url';input.required=true;input.placeholder='https://necc.leagueos.gg/colleges/…';label.append(input);
+ const discover=schEl('button','eh-btn tiny','Discover University Teams');discover.type='submit';const status=schEl('p','eh-muted','Loading university settings…');status.setAttribute('role','status');const list=schEl('div','');
+ form.append(label,discover,status);section.append(title,schEl('p','eh-muted','Enter the college link once. Review the suggested team connections before saving.'),form,list);box.append(section);
+ let busy=true;
+ const controls=()=>{input.disabled=discover.disabled=busy;};
+ async function run(action){if(busy)return;busy=true;controls();try{await action();}catch(error){status.textContent=error.message;}finally{busy=false;controls();}}
+ controls();busy=false;void run(async()=>{const config=await api('/necc/university');input.value=config?.college_url||'';status.textContent=config?'University saved. Discover teams to review links.':'Enter the university link to discover its teams.';});
+ form.onsubmit=event=>{event.preventDefault();void run(async()=>{
+  list.replaceChildren();status.textContent='Discovering games, teams and calendar feeds. This may take a minute…';
+  await api('/necc/university','PUT',{url:input.value.trim()});const data=await api('/necc/university/discover','POST',{});
+  const selections=[],assigned=new Set();
+  for(const candidate of data.teams||[]){
+   const row=schEl('div','eh-item'),name=schEl('strong','',candidate.name+' · '+candidate.game),detail=schEl('p','eh-muted',candidate.feedUnavailable?'Calendar unavailable; verify before linking.':`${candidate.matches||0} calendar entries · ${candidate.label||''}`),select=document.createElement('select');
+   select.setAttribute('aria-label','Link '+candidate.name+' '+candidate.game);const blank=document.createElement('option');blank.value='';blank.textContent='Do not link';select.append(blank);
+   for(const team of teams.filter(team=>neccGameName(team.game_name)===neccGameName(candidate.game))){const option=document.createElement('option');option.value=String(team.id);option.textContent=team.name+' · '+team.game_name;select.append(option);}
+   const suggested=!candidate.feedUnavailable?suggestNeccTeam(candidate,teams):'';if(suggested&&!assigned.has(suggested)){select.value=suggested;assigned.add(suggested);}
+   row.append(name,detail,select);list.append(row);selections.push({candidate,select});
+  }
+  status.textContent=`Discovered ${selections.length} NECC teams. Review the suggested links.${data.warnings?.length?' '+data.warnings.join(' '):''}`;
+  if(!selections.length)return;
+  const save=schEl('button','eh-btn tiny','Save Selected Team Links');save.type='button';list.append(save);
+  save.onclick=()=>void run(async()=>{
+   const selected=selections.filter(item=>item.select.value),ids=selected.map(item=>item.select.value);if(!selected.length){status.textContent='Select at least one team to link.';return;}if(new Set(ids).size!==ids.length){status.textContent='Each EsportsHub team can have only one NECC calendar.';return;}
+   save.disabled=true;let saved=0;const failures=[];
+   try{for(const item of selected){try{await api(`/teams/${encodeURIComponent(item.select.value)}/necc`,'PUT',{url:item.candidate.feedUrl,enabled:true});saved++;}catch(error){failures.push(item.candidate.name+': '+error.message);}}status.textContent=`Saved ${saved} team links.${failures.length?' '+failures.join(' '):''}`;if(saved)onLinked();}finally{save.disabled=false;}
+  });
+ });};
+}
+function renderNeccSyncAll(box,teams){
+ const section=schEl('section','eh-necc-settings'),button=schEl('button','eh-btn tiny','Sync All Now'),status=schEl('p','eh-muted','Daily automatic syncing continues for enabled linked teams.');button.type='button';status.setAttribute('role','status');section.append(button,status);box.append(section);
+ button.onclick=async()=>{
+  if(button.disabled)return;button.disabled=true;const linked=[],failures=[];let matches=0,playoffs=0;
+  try{
+   for(const team of teams){try{const config=await api(`/teams/${encodeURIComponent(team.id)}/necc`);if(config?.team_url)linked.push(team);}catch(error){failures.push(team.name+': '+error.message);}}
+   for(const team of linked){status.textContent='Syncing schedule: '+team.name;try{const result=await api(`/teams/${encodeURIComponent(team.id)}/necc/sync`,'POST',{mode:'schedule'});matches+=Number(result.matched||0);for(const warning of result.warnings||[])failures.push(team.name+': '+warning);}catch(error){failures.push(team.name+': '+error.message);}}
+   for(const team of linked){status.textContent='Checking playoff labels: '+team.name;try{const result=await checkNeccStages(team.id);playoffs+=Number(result.stages?.playoffs||0);if(!result.stages?.enabled)failures.push(team.name+': playoff label checks require Browser Rendering.');else if(result.stages.failed)failures.push(team.name+': '+result.stages.failed+' match pages could not be checked.');}catch(error){failures.push(team.name+': '+error.message);}}
+   if(linked.some(team=>team.id===s.team?.id))await selectTeam(s.team);
+   status.textContent=`Processed ${matches} matches across ${linked.length} linked teams; ${playoffs} playoff labels verified.${failures.length?' '+failures.join(' '):''}`;
+  }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+ };
+}
 function renderMatchSyncPage(){
  const box=$('matchSyncContent');if(!box)return;box.replaceChildren();
  const teams=(s.teams||[]).filter(canSyncTeam);if(!canViewMatchSync())return;
  if(!teams.length){box.append(schEl('p','eh-muted','Create or assign a team before configuring match sync.'));return;}
+ renderNeccSyncAll(box,teams);
  const select=document.createElement('select');select.id='syncTeamSelect';const label=document.createElement('label');label.htmlFor=select.id;label.textContent='Team';
  const current=teams.find(t=>t.id===s.team?.id)||teams[0];
  for(const team of teams){const option=document.createElement('option');option.value=team.id;option.textContent=`${team.name} · ${team.game_name}`;select.append(option);}select.value=current.id;
- const settings=document.createElement('div');box.append(label,select,settings);renderNeccSettings(settings,current);
+ const settings=document.createElement('div');if(admin())renderNeccUniversity(box,teams,()=>{settings.replaceChildren();const team=teams.find(t=>t.id===select.value);if(team)renderNeccSettings(settings,team);});box.append(label,select,settings);renderNeccSettings(settings,current);
  select.onchange=()=>{settings.replaceChildren();const team=teams.find(t=>t.id===select.value);if(team)renderNeccSettings(settings,team);};attachTeamGameFilter(select,teams);
 }
 
