@@ -885,8 +885,8 @@ function renderNeccSettings(box,team=s.team){
  }
  async function run(action){if(busy)return;busy=true;controls();try{await action();}catch(e){if(section.isConnected)status.textContent=e.message;}finally{busy=false;controls();}}
  form.onsubmit=e=>{e.preventDefault();void run(async()=>{await api(url,'PUT',{url:input.value.trim(),playoffUrl:playoffInput.value.trim(),enabled:enabled.checked});await load();});};
- sync.onclick=()=>void run(async()=>{status.textContent='Importing NECC schedule…';const r=await api(url+'/sync','POST',{mode:'schedule'});let stage;try{status.textContent='Schedule imported. Checking playoff labels…';stage=await checkNeccStages(teamId);if(!stage.stages?.enabled)r.warnings=[...(r.warnings||[]),'Playoff label checks require Browser Rendering.'];else if(stage.stages.failed)r.warnings=[...(r.warnings||[]),stage.stages.failed+' match pages could not be checked.'];}catch(error){r.warnings=[...(r.warnings||[]),'Playoff labels: '+error.message];}if(s.team?.id===teamId)await selectTeam(s.team);await load();const summary=`NECC schedule synced: ${r.matched} matches processed, ${r.playoffs||0} playoff games from calendar metadata, ${stage?.stages?.playoffs||0} verified from match pages.${r.skipped?` ${r.skipped} entries awaiting valid schedule data.`:''}`;if(r.warnings?.length){status.textContent=summary+' '+r.warnings.join(' ');notify('NECC calendar sync partially completed.',true);}else notify(summary);});
- results.onclick=()=>void run(async()=>{status.textContent='Checking published NECC results…';const r=await api(url+'/sync','POST',{mode:'results'});if(s.team?.id===teamId)await selectTeam(s.team);await load();if(!r.results?.enabled){status.textContent='Result sync requires Cloudflare Browser Rendering setup.';return;}notify(`NECC results: ${r.results.synced} updated, ${r.results.pending||0} not published yet, ${r.results.failed} failed.`);});
+ sync.onclick=()=>void run(async()=>{status.textContent='Importing NECC schedule…';const r=await api(url+'/sync','POST',{mode:'schedule'});let stage;try{status.textContent='Schedule imported. Checking playoff labels…';stage=await checkNeccStages(teamId);if(!stage.stages?.enabled)r.warnings=[...(r.warnings||[]),'Playoff label checks require Browser Rendering.'];else if(stage.stages.failed)r.warnings=[...(r.warnings||[]),stage.stages.failed+' match pages could not be checked.'];}catch(error){r.warnings=[...(r.warnings||[]),'Playoff labels: '+error.message];}await refreshNeccSchedule([teamId]);await load();const summary=`NECC schedule synced: ${r.stored??r.matched} of ${r.matched} calendar matches saved, ${r.playoffs||0} playoff games already labeled, ${stage?.stages?.playoffs||0} verified from match pages.${r.skipped?` ${r.skipped} entries awaiting valid schedule data.`:''}${r.next?` Next saved match: ${r.next.title} vs ${r.next.opponent||'TBD'} · ${fmt(r.next.startsAt)}.`:''}`;status.textContent=summary+(r.warnings?.length?' '+r.warnings.join(' '):'');if(r.warnings?.length){notify('NECC calendar sync partially completed.',true);}else notify(summary);});
+ results.onclick=()=>void run(async()=>{status.textContent='Checking published NECC results…';const r=await api(url+'/sync','POST',{mode:'results'});await refreshNeccSchedule([teamId]);await load();if(!r.results?.enabled){status.textContent='Result sync requires Cloudflare Browser Rendering setup.';return;}notify(`NECC results: ${r.results.synced} updated, ${r.results.pending||0} not published yet, ${r.results.failed} failed.`);});
  controls();busy=false;void run(load);
 }
 
@@ -973,6 +973,11 @@ function suggestNeccTeam(candidate,teams){
  const qualified=eligible.filter(team=>{const local=neccTeamName(team.name);return name.length>=4&&local.length>=4&&(local.endsWith(' '+name)||name.endsWith(' '+local));});
  return qualified.length===1?String(qualified[0].id):'';
 }
+async function refreshNeccSchedule(teamIds){
+ s.scheduleRequest=(s.scheduleRequest||0)+1;s.scheduleAllEvents=null;s.scheduleLoading=false;s.scheduleErrors=[];overviewReads.clear();
+ if(s.team&&teamIds.some(id=>String(id)===String(s.team.id)))await selectTeam(s.team);
+ else if(s.scheduleScope==='all'&&s.currentPage==='schedule')renderSchedule();
+}
 async function checkNeccStages(teamId){
  return api(`/teams/${encodeURIComponent(teamId)}/necc/sync`,'POST',{mode:'stages'});
 }
@@ -1009,13 +1014,13 @@ function renderNeccUniversity(box,teams,onLinked){
 function renderNeccSyncAll(box,teams){
  const section=schEl('section','eh-necc-settings'),button=schEl('button','eh-btn tiny','Sync All Now'),status=schEl('p','eh-muted','Daily automatic syncing continues for enabled linked teams.');button.type='button';status.setAttribute('role','status');section.append(button,status);box.append(section);
  button.onclick=async()=>{
-  if(button.disabled)return;button.disabled=true;const linked=[],failures=[];let matches=0,playoffs=0;
+  if(button.disabled)return;button.disabled=true;const linked=[],failures=[];let matches=0,stored=0,playoffs=0;
   try{
    for(const team of teams){try{const config=await api(`/teams/${encodeURIComponent(team.id)}/necc`);if(config?.team_url)linked.push(team);}catch(error){failures.push(team.name+': '+error.message);}}
-   for(const team of linked){status.textContent='Syncing schedule: '+team.name;try{const result=await api(`/teams/${encodeURIComponent(team.id)}/necc/sync`,'POST',{mode:'schedule'});matches+=Number(result.matched||0);for(const warning of result.warnings||[])failures.push(team.name+': '+warning);}catch(error){failures.push(team.name+': '+error.message);}}
+   for(const team of linked){status.textContent='Syncing schedule: '+team.name;try{const result=await api(`/teams/${encodeURIComponent(team.id)}/necc/sync`,'POST',{mode:'schedule'});matches+=Number(result.matched||0);stored+=Number(result.stored??result.matched??0);playoffs+=Number(result.playoffs||0);for(const warning of result.warnings||[])failures.push(team.name+': '+warning);}catch(error){failures.push(team.name+': '+error.message);}}
    for(const team of linked){status.textContent='Checking playoff labels: '+team.name;try{const result=await checkNeccStages(team.id);playoffs+=Number(result.stages?.playoffs||0);if(!result.stages?.enabled)failures.push(team.name+': playoff label checks require Browser Rendering.');else if(result.stages.failed)failures.push(team.name+': '+result.stages.failed+' match pages could not be checked.');}catch(error){failures.push(team.name+': '+error.message);}}
-   if(linked.some(team=>team.id===s.team?.id))await selectTeam(s.team);
-   status.textContent=`Processed ${matches} matches across ${linked.length} linked teams; ${playoffs} playoff labels verified.${failures.length?' '+failures.join(' '):''}`;
+   await refreshNeccSchedule(linked.map(team=>team.id));
+   status.textContent=`Saved ${stored} of ${matches} calendar matches across ${linked.length} linked teams; ${playoffs} playoff labels confirmed or already stored.${failures.length?' '+failures.join(' '):''}`;
   }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
  };
 }
