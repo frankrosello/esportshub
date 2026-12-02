@@ -1078,6 +1078,14 @@ function faceitHistorySettings(box,team){
  async function change(fn){if(busy||!current())return;busy=true;for(const b of section.querySelectorAll('button,input,textarea'))b.disabled=true;try{await fn();if(!current())return;closeForm();await load();}catch(e){if(current())status.textContent=e.message;}finally{busy=false;if(current())for(const b of section.querySelectorAll('button,input,textarea'))b.disabled=false;}}
  section.addEventListener('toggle',()=>{if(section.open&&!loaded)void load();});add.onclick=()=>openForm(null);cancel.onclick=closeForm;form.onsubmit=e=>{e.preventDefault();const payload={confirmed:confirmed.checked};for(const [key,input] of Object.entries(fields))payload[key]=input.type==='number'?(input.value===''?null:Number(input.value)):input.value.trim();void change(()=>api(path,'PUT',payload));};
 }
+const faceitManualSyncPending=new Map();
+function faceitSyncSummary(result){return 'FACEIT sync complete: '+(Number.isInteger(result?.matched)?result.matched+' matches found.':'Schedule and results checked.')+(result?.truncated?' Partial competition coverage; additional matches may remain.':'');}
+async function syncFaceitMatchesNow(team){
+ if(!canSyncTeam(team))throw Error('You do not have permission to sync this team.');
+ const id=String(team.id);if(faceitManualSyncPending.has(id))return faceitManualSyncPending.get(id);
+ const task=(async()=>{const result=await api('/teams/'+encodeURIComponent(id)+'/faceit/sync','POST',{});await refreshNeccSchedule([id]);notify(faceitSyncSummary(result),!!result?.truncated);return result;})();
+ faceitManualSyncPending.set(id,task);try{return await task;}finally{faceitManualSyncPending.delete(id);}
+}
 function faceitSettings(box,team){
  const path='/teams/'+encodeURIComponent(team.id)+'/faceit',section=schEl('section','eh-necc-settings'),toggle=schEl('button','eh-btn tiny','Link FACEIT team'),content=schEl('div','');
  toggle.type='button';toggle.hidden=true;section.append(toggle,content);box.append(section);faceitHistorySettings(box,team);
@@ -1180,8 +1188,9 @@ function faceitSettings(box,team){
   async function run(fn){if(busy)return;busy=true;for(const b of content.querySelectorAll('button,input,select'))b.disabled=true;try{await fn();}catch(e){status.textContent=e.message;}finally{busy=false;for(const b of content.querySelectorAll('button,input,select'))b.disabled=false;}}
   form.onsubmit=e=>{e.preventDefault();void run(async()=>{await api(path,'PUT',{teamId:teamId.value.trim(),competitionId:competition.value.trim(),competitionType:['league','matchroom'].includes(kind.value)?'championships':kind.value,retainLeague:!!config?.league});config=await api(path);draw();});};
   if(config){const sync=schEl('button','eh-btn tiny','Sync FACEIT matches'),unlink=schEl('button','eh-btn tiny','Unlink FACEIT');sync.type=unlink.type='button';
-   sync.onclick=()=>void run(async()=>{status.textContent='Synchronizing…';const result=await api(path+'/sync','POST',{});config=await api(path);draw();notify('FACEIT: '+result.matched+' matches matched'+(result.truncated?' (partial competition)':''));if(s.team?.id===team.id)await selectTeam(team);});
-   unlink.onclick=()=>{if(!confirm('Unlink FACEIT? Previously imported events will remain.'))return;void run(async()=>{await api(path,'DELETE');config=null;content.replaceChildren();toggle.hidden=false;});};if(config.competition_type==='league_registration'){content.append(schEl('p','eh-muted','Registration saved. Choose the actual division championship when available to enable match synchronization.'),unlink);}else content.append(sync,unlink);
+   sync.classList.add('hud-primary');sync.textContent='Sync FACEIT Matches Now';
+   sync.onclick=()=>void run(async()=>{sync.textContent='Syncing FACEIT Matches…';status.textContent='Importing FACEIT schedules and results…';try{const result=await syncFaceitMatchesNow(team);config=await api(path);if(section.isConnected){draw();const updatedStatus=content.querySelector('[role="status"]');if(updatedStatus)updatedStatus.textContent=faceitSyncSummary(result);}}finally{sync.textContent='Sync FACEIT Matches Now';}});
+   unlink.onclick=()=>{if(!confirm('Unlink FACEIT? Previously imported events will remain.'))return;void run(async()=>{await api(path,'DELETE');config=null;content.replaceChildren();toggle.hidden=false;});};if(config.competition_type==='league_registration'){content.append(schEl('p','eh-muted','Registration saved. Choose the actual division championship when available to enable match synchronization.'),unlink);}else{const actions=schEl('div','eh-row');actions.append(sync,schEl('small','eh-muted','Import new matches and refresh existing scores and schedules.'));content.prepend(actions);content.append(unlink);}
   }
  }
  toggle.onclick=draw;
@@ -1201,7 +1210,9 @@ function faceitDashboard(team){
   body.append(schEl('p','eh-muted',config.league?faceitLeagueStatus(config.league):config.team_name),schEl('strong','eh-faceit-mini-record',wins+'–'+losses+(draws?'–'+draws:'')),schEl('small','eh-muted',config.league?'Regular season record':'Synced match record'));
   function result(label,event){if(!event)return;const row=schEl('div','eh-faceit-mini-result');row.append(schEl('small','eh-muted',label),schEl('strong','','vs '+(event.opponent||'Opponent')),schEl('span','',event.team_score+' – '+event.opponent_score+(event.result_status==='final'?(event.team_score>event.opponent_score?' · W':event.team_score<event.opponent_score?' · L':' · D') :'')));body.append(row);}
   result('Current match · last synced score',live);result('Last result',last);if(!live&&!last)body.append(schEl('p','eh-muted','No synced results yet.'));
-  const link=schEl('button','eh-btn tiny','View FACEIT Games');link.type='button';link.onclick=()=>{s.scheduleProvider='faceit';s.scheduleType='match';s.scheduleSearch='';go('schedule');renderSchedule();};if(!guestOnly())body.append(link);panel.hidden=false;panel.classList.remove('hidden');
+  const link=schEl('button','eh-btn tiny','View FACEIT Games');link.type='button';link.onclick=()=>{s.scheduleProvider='faceit';s.scheduleType='match';s.scheduleSearch='';go('schedule');renderSchedule();};if(!guestOnly())body.append(link);
+  if(canSyncTeam(team)&&config.competition_type!=='league_registration'){const sync=schEl('button','eh-btn tiny','Sync FACEIT Matches Now'),message=schEl('small','eh-muted');sync.type='button';message.setAttribute('role','status');sync.onclick=async()=>{sync.disabled=true;sync.textContent='Syncing…';message.textContent='Checking schedules and results…';try{const result=await syncFaceitMatchesNow(team);message.textContent=faceitSyncSummary(result);}catch(error){message.textContent=error.message;notify(error.message,true);}finally{sync.disabled=false;sync.textContent='Sync FACEIT Matches Now';}};body.append(sync,message);}
+  panel.hidden=false;panel.classList.remove('hidden');
  }).catch(()=>{if(request===faceitDashboardRequest){panel.hidden=true;panel.classList.add('hidden');}});
 }
 
