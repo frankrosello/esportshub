@@ -1054,7 +1054,7 @@ function faceitSettings(box,team){
    function seasons(){const previous=seasonFilter.value;seasonFilter.replaceChildren();for(const [v,n] of [['','All seasons'],...Array.from(new Set(found.map(x=>seasonOf(x.name)).filter(Boolean))).sort((a,b)=>b-a).map(n=>[String(n),'Season '+n])]){const o=schEl('option','',n);o.value=v;seasonFilter.append(o);}seasonFilter.value=Array.from(seasonFilter.options).some(o=>o.value===previous)?previous:'';}
    function renderFound(){results.replaceChildren();const items=found.filter(x=>(!seasonFilter.value||seasonOf(x.name)===Number(seasonFilter.value))&&(!regular.checked||(!/\b(?:qualifiers?|playoffs?|fast[ -]?track)\b/i.test(x.name)&&/\b(?:league|regular[ -]+season)\b/i.test(x.name))));message.textContent=items.length?items.length+' matching results · newest seasons first':'No matching league results exposed by FACEIT. Clear filters or enter a competition ID manually.';for(const item of items){const row=schEl('div','eh-faceit-result'),copy=schEl('div','eh-faceit-result-copy'),choose=schEl('button','eh-btn tiny','Select');copy.append(schEl('strong','',item.name),schEl('p','eh-muted',[item.game,item.region,item.status,item.organizer].filter(Boolean).join(' · ')||item.id));choose.type='button';choose.onclick=()=>{if(busy||!panel.isConnected)return;id.value=item.id;name=item.name;update();results.replaceChildren();message.textContent='Selection saved to this form.';id.dispatchEvent(new Event('change'));};row.append(copy,choose);results.append(row);}}
    seasonFilter.onchange=regular.onchange=renderFound;discover.onclick=()=>{void lookup();};seasons();
-   function update(){selected.textContent=id.value.trim()?'Selected: '+(name||id.value.trim()):'No selection';}
+   function update(){selected.hidden=!id.value.trim();selected.textContent=id.value.trim()?'Selected: '+(name||id.value.trim()):'';}
    id.addEventListener('input',()=>{name='';update();});id.addEventListener('invalid',()=>{manual.open=true;});
    function reset(){request++;searching=false;found=[];search.value='';configureSearch();seasons();id.value='';name='';results.replaceChildren();message.textContent='';button.disabled=false;search.disabled=false;update();}
    function configureSearch(){const type=getKind();search.maxLength=type==='matchroom'?500:100;search.placeholder=type==='league'?'Season, region, division (e.g. 11 NA Open)':type==='matchroom'?'Paste FACEIT match room URL or ID':'Search '+title.toLowerCase();hint.textContent=type==='league'?'Enter any season number, optionally followed by region and division. Select your actual regular-season championship.':type==='matchroom'?'Paste a match room from your team’s desired season to resolve its championship.':'Search by name, then select the matching result.';discover.hidden=type!=='league';regular.checked=false;regularLabel.hidden=type==='league'||type==='matchroom';}
@@ -1080,17 +1080,18 @@ function faceitSettings(box,team){
     finally{if(current()){searching=false;button.disabled=busy;search.disabled=busy;}}
    }
    button.onclick=()=>void lookup();search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void lookup();}});
-   toolbar.append(search,button);panel.append(heading,selected,hint,toolbar);if(isCompetition)panel.append(discover,seasonLabel,regularLabel);panel.append(message,results,manual);form.append(panel);configureSearch();update();pickers.push({reset});return {id,reset,select(item){id.value=item.id;name=item.name;update();results.replaceChildren();message.textContent='Selected from team competitions.';}};
+   toolbar.append(search,button);panel.append(heading,selected,toolbar);if(isCompetition){const filters=document.createElement('details');filters.append(schEl('summary','','Search filters'),hint,discover,seasonLabel,regularLabel);panel.append(filters);}panel.append(message,results,manual);form.append(panel);configureSearch();update();pickers.push({reset});return {id,reset,panel,select(item){id.value=item.id;name=item.name;update();results.replaceChildren();message.textContent='Selected from team competitions.';}};
   }
   const teamPicker=picker('FACEIT team',config?.faceit_id,config?.team_name,()=> 'teams'),teamId=teamPicker.id;
-  form.append(label);
+  const advanced=document.createElement('details');advanced.className='eh-item eh-faceit-advanced';advanced.append(schEl('summary','','Search for a different competition'));form.append(advanced);advanced.append(label);
   const leagueHelp=schEl('p','eh-muted','Select Regular league season and enter a season number (for example 11 NA Open). If the division is not listed, use Find from match room with a FACEIT match from that season. The league overview ID is not a championship ID.');
   const leagueLink=schEl('a','eh-btn tiny','Browse official Overwatch league seasons');leagueLink.href='https://www.faceit.com/en/ow/league/FACEIT%20League/88c7f7ec-4cb8-44d3-a5db-6e808639c232/history';leagueLink.target='_blank';leagueLink.rel='noopener noreferrer';
-  const leagueHelpBox=schEl('div','eh-item');leagueHelpBox.append(leagueHelp,leagueLink);form.append(leagueHelpBox);
+  const leagueHelpBox=schEl('div','eh-item');leagueHelpBox.append(leagueHelp,leagueLink);advanced.append(leagueHelpBox);
   function showLeagueHelp(){leagueHelpBox.hidden=gameFilter.value!=='ow2';}showLeagueHelp();gameFilter.addEventListener('change',showLeagueHelp);
-  const competitionPicker=picker('Competition',config?.competition_id,'',()=>kind.value),competition=competitionPicker.id;
+  const competitionPicker=picker('Competition',config?.competition_id,'',()=>kind.value),competition=competitionPicker.id;advanced.append(competitionPicker.panel);
   const suggested=schEl('section','eh-item eh-faceit-picker eh-faceit-suggested'),suggestTitle=schEl('h3','','Team competitions'),suggestHint=schEl('p','eh-muted','Discover competitions connected to the selected FACEIT team. Review a result before saving your link.'),suggestButton=schEl('button','eh-btn tiny','Find team competitions'),suggestStatus=schEl('p','eh-muted'),suggestResults=schEl('div','eh-faceit-results');
-  suggestButton.type='button';suggestStatus.setAttribute('role','status');suggested.append(suggestTitle,suggestHint,suggestButton,suggestStatus,suggestResults);form.insertBefore(suggested,label);
+  suggestButton.type='button';suggestStatus.setAttribute('role','status');suggested.append(suggestTitle,suggestStatus,suggestResults,suggestButton);form.insertBefore(suggested,advanced);
+  function showNext(){const chosen=!!teamId.value.trim();suggested.hidden=!chosen;advanced.hidden=!chosen;save.hidden=!chosen||!competition.value.trim();if(!chosen)advanced.open=false;} 
   let discoverToken=0,discoverTimer;
   function invalidateDiscovery(){discoverToken++;clearTimeout(discoverTimer);suggestResults.replaceChildren();suggestStatus.textContent='';suggestButton.disabled=false;}
   async function findTeamCompetitions(){
@@ -1100,13 +1101,13 @@ function faceitSettings(box,team){
    const current=()=>suggested.isConnected&&token===discoverToken&&id===teamId.value.trim()&&game===gameFilter.value&&scope===profileScope();
    try{const data=await api(path+'/search?'+new URLSearchParams({kind:'teamcompetitions',q:id,game}));if(!current())return;
     if(!Array.isArray(data.items))throw Error('Invalid discovery response.');
-    suggestStatus.textContent=(data.items.length?data.items.length+' discovered competition(s).':'No team competitions found.')+' '+(data.coverage||'')+(data.truncated?' Results may be incomplete.':'');
+    suggestStatus.textContent=data.items.length?'Choose a competition to sync.':'No competitions found. Search manually below.';suggestStatus.title=[data.coverage,data.truncated?'Results may be incomplete.':''].filter(Boolean).join(' ');if(!data.items.length)advanced.open=true;
     for(const item of data.items){if(!['championships','tournaments'].includes(item.competition_type))continue;
      const row=schEl('div','eh-faceit-result'),copy=schEl('div','eh-faceit-result-copy'),choose=schEl('button','eh-btn tiny','Use competition');
-     copy.append(schEl('strong','',item.name),schEl('p','eh-muted',[item.current?'Active / upcoming':item.status||'Status unknown',item.region,item.evidence].filter(Boolean).join(' · ')));
-     choose.type='button';choose.onclick=()=>{if(busy||!current())return;kind.value=item.competition_type;competitionPicker.reset();competitionPicker.select(item);suggestStatus.textContent='Competition selected. Save the link to enable sync.';};row.append(copy,choose);suggestResults.append(row);
+     copy.append(schEl('strong','',item.name),schEl('p','eh-muted',[item.current?'Active / upcoming':item.status||'Status unknown',item.region].filter(Boolean).join(' · ')));
+     choose.type='button';choose.onclick=()=>{if(busy||!current())return;kind.value=item.competition_type;competitionPicker.reset();competitionPicker.select(item);suggestStatus.textContent='Selected: '+item.name;advanced.open=false;showNext();};row.append(copy,choose);suggestResults.append(row);
     }
-   }catch(error){if(current())suggestStatus.textContent='Discovery unavailable: '+error.message+' Use season search or match room instead.';}
+   }catch(error){if(current()){suggestStatus.textContent='Discovery unavailable: '+error.message;advanced.open=true;}}
    finally{if(current())suggestButton.disabled=busy;}
   }
   suggestButton.onclick=()=>void findTeamCompetitions();
@@ -1114,8 +1115,8 @@ function faceitSettings(box,team){
   teamId.addEventListener('change',()=>{invalidateDiscovery();competitionPicker.reset();if(teamId.value.trim()&&gameFilter.value){suggestStatus.textContent='Preparing team competition discovery…';discoverTimer=setTimeout(()=>void findTeamCompetitions(),2200);}});
   kind.onchange=()=>competitionPicker.reset();
   gameFilter.onchange=()=>{invalidateDiscovery();teamPicker.reset();competitionPicker.reset();};
-  const save=schEl('button','eh-btn tiny',config?'Update FACEIT link':'Link FACEIT team');save.type='submit';form.append(save);content.append(schEl('h3','','FACEIT Settings'),form,status);
-  status.textContent=config?'Linked: '+config.team_name+' · Last synced: '+(config.last_synced?fmt(config.last_synced):'Never')+(config.last_error?' · '+config.last_error:''):'Search for your team and competition, or enter their IDs manually.';
+  const save=schEl('button','eh-btn hud-primary',config?'Update FACEIT link':'Link FACEIT team');save.type='submit';form.append(save);teamId.addEventListener('input',()=>{competitionPicker.reset();showNext();});teamId.addEventListener('change',showNext);competition.addEventListener('input',showNext);competition.addEventListener('change',showNext);kind.addEventListener('change',showNext);gameFilter.addEventListener('change',showNext);showNext();content.append(schEl('h3','','FACEIT Settings'),form,status);
+  status.textContent=config?'Linked: '+config.team_name+' · Last synced: '+(config.last_synced?fmt(config.last_synced):'Never')+(config.last_error?' · '+config.last_error:''):'';
   async function run(fn){if(busy)return;busy=true;for(const b of content.querySelectorAll('button,input,select'))b.disabled=true;try{await fn();}catch(e){status.textContent=e.message;}finally{busy=false;for(const b of content.querySelectorAll('button,input,select'))b.disabled=false;}}
   form.onsubmit=e=>{e.preventDefault();void run(async()=>{await api(path,'PUT',{teamId:teamId.value.trim(),competitionId:competition.value.trim(),competitionType:['league','matchroom'].includes(kind.value)?'championships':kind.value});config=await api(path);draw();});};
   if(config){const sync=schEl('button','eh-btn tiny','Sync FACEIT matches'),unlink=schEl('button','eh-btn tiny','Unlink FACEIT');sync.type=unlink.type='button';
