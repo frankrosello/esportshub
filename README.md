@@ -222,7 +222,7 @@ The FACEIT frontend is included on `main`, but requires the separately deployed 
 
 1. Configure a server-side FACEIT API key as an encrypted Worker secret. Use the binding name expected by your deployed Worker; never put the key in frontend JavaScript.
 2. Open **Organization → Match Sync** as an authorized manager, select a team, and open the **FACEIT** tab.
-3. Choose **Link FACEIT team** to open the configuration form, then enter the FACEIT team ID and competition ID. Select Championship or Tournament as appropriate.
+3. Choose **Link FACEIT team**, search for the FACEIT team by name, and select the correct result. Select Championship or Tournament, search for the competition by name, and select it. Expand **Enter ID manually** if search does not find the desired record. Name search requires the updated Worker search endpoint.
 4. Select **Link FACEIT team**, then **Sync FACEIT matches**.
 5. Check the dashboard and schedule against the original competition. Verify the opponent, timestamp and score before relying on imported data.
 

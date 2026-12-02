@@ -1033,11 +1033,44 @@ function faceitSettings(box,team){
  function draw(){
   toggle.hidden=true;content.replaceChildren();
   const form=document.createElement('form'),status=schEl('p','eh-muted');status.setAttribute('role','status');
-  function field(name,value){const l=schEl('label','',name),i=document.createElement('input');i.required=true;i.maxLength=100;i.value=value||'';l.append(i);form.append(l);return i;}
-  const teamId=field('FACEIT team ID',config?.faceit_id),competition=field('Competition ID',config?.competition_id),label=schEl('label','','Competition type'),kind=document.createElement('select');
-  for(const [v,n] of [['championships','Championship'],['tournaments','Tournament']]){const o=schEl('option','',n);o.value=v;kind.append(o);}kind.value=config?.competition_type||'championships';label.append(kind);form.append(label);
+  const label=schEl('label','','Competition type'),kind=document.createElement('select');
+  for(const [v,n] of [['championships','Championship'],['tournaments','Tournament']]){const o=schEl('option','',n);o.value=v;kind.append(o);}kind.value=config?.competition_type||'championships';label.append(kind);
+  const pickers=[];
+  function picker(title,initialId,initialName,getKind){
+   const panel=schEl('div','eh-item'),heading=schEl('h3','',title),hint=schEl('p','eh-muted','Search by name, then select the matching result.');
+   const toolbar=schEl('div','eh-row'),search=document.createElement('input'),button=schEl('button','eh-btn tiny','Search'),results=schEl('div',''),message=schEl('p','eh-muted'),selected=schEl('p','eh-assignment-preview');
+   search.type='search';search.placeholder='Search '+title.toLowerCase();search.setAttribute('aria-label','Search '+title.toLowerCase());search.maxLength=100;button.type='button';message.setAttribute('role','status');results.setAttribute('aria-label',title+' search results');
+   const manual=document.createElement('details'),summary=schEl('summary','','Enter ID manually'),idLabel=schEl('label','',title+' ID'),id=document.createElement('input');id.required=true;id.maxLength=100;id.value=initialId||'';id.pattern='[A-Za-z0-9_-]+';idLabel.append(id);manual.append(summary,idLabel);
+   let name=initialName||'',request=0,searching=false;
+   function update(){selected.textContent=id.value.trim()?'Selected: '+(name||id.value.trim()):'No selection';}
+   id.addEventListener('input',()=>{name='';update();});id.addEventListener('invalid',()=>{manual.open=true;});
+   function reset(){request++;searching=false;id.value='';name='';results.replaceChildren();message.textContent='';button.disabled=false;search.disabled=false;update();}
+   async function lookup(){
+    if(busy||searching)return;const term=search.value.trim();if(term.length<2){message.textContent='Enter at least two characters.';return;}
+    const token=++request,type=getKind(),scope=profileScope();searching=true;button.disabled=true;search.disabled=true;results.replaceChildren();message.textContent='Searching FACEIT…';
+    const current=()=>panel.isConnected&&token===request&&scope===profileScope()&&getKind()===type;
+    try{
+     const data=await api(path+'/search?'+new URLSearchParams({kind:type,q:term}));
+     if(!current())return;
+     if(!Array.isArray(data.items))throw Error('Invalid search response.');
+     message.textContent=data.items.length?data.items.length+' results'+(data.items.length>=30?' · refine your search for more specific results':'')+'.':'No matches found. Try another name or enter the ID manually.';
+     for(const item of data.items){
+      const row=schEl('div','eh-item'),copy=schEl('div',''),choose=schEl('button','eh-btn tiny','Select');
+      copy.append(schEl('strong','',item.name),schEl('p','eh-muted',[item.game,item.region,item.status,item.organizer].filter(Boolean).join(' · ')||item.id));
+      choose.type='button';choose.onclick=()=>{if(busy||!current())return;id.value=item.id;name=item.name;update();results.replaceChildren();message.textContent='Selection saved to this form.';};row.append(copy,choose);results.append(row);
+     }
+    }catch(error){if(current())message.textContent='Search unavailable: '+error.message+' You can enter the ID manually.';}
+    finally{if(current()){searching=false;button.disabled=busy;search.disabled=busy;}}
+   }
+   button.onclick=()=>void lookup();search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void lookup();}});
+   toolbar.append(search,button);panel.append(heading,hint,toolbar,message,results,selected,manual);form.append(panel);update();pickers.push({reset});return {id,reset};
+  }
+  const teamPicker=picker('FACEIT team',config?.faceit_id,config?.team_name,()=> 'teams'),teamId=teamPicker.id;
+  form.append(label);
+  const competitionPicker=picker('Competition',config?.competition_id,'',()=>kind.value),competition=competitionPicker.id;
+  kind.onchange=()=>competitionPicker.reset();
   const save=schEl('button','eh-btn tiny',config?'Update FACEIT link':'Link FACEIT team');save.type='submit';form.append(save);content.append(schEl('h3','','FACEIT Settings'),form,status);
-  status.textContent=config?'Linked: '+config.team_name+' · Last synced: '+(config.last_synced?fmt(config.last_synced):'Never')+(config.last_error?' · '+config.last_error:''):'Enter the team and competition IDs.';
+  status.textContent=config?'Linked: '+config.team_name+' · Last synced: '+(config.last_synced?fmt(config.last_synced):'Never')+(config.last_error?' · '+config.last_error:''):'Search for your team and competition, or enter their IDs manually.';
   async function run(fn){if(busy)return;busy=true;for(const b of content.querySelectorAll('button,input,select'))b.disabled=true;try{await fn();}catch(e){status.textContent=e.message;}finally{busy=false;for(const b of content.querySelectorAll('button,input,select'))b.disabled=false;}}
   form.onsubmit=e=>{e.preventDefault();void run(async()=>{await api(path,'PUT',{teamId:teamId.value.trim(),competitionId:competition.value.trim(),competitionType:kind.value});config=await api(path);draw();});};
   if(config){const sync=schEl('button','eh-btn tiny','Sync FACEIT matches'),unlink=schEl('button','eh-btn tiny','Unlink FACEIT');sync.type=unlink.type='button';
