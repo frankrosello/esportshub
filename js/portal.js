@@ -723,6 +723,7 @@ function dashboardUpcomingList(upcoming,featured){
  return upcoming.filter(event=>event!==featured&&(!featured?.id||event.id!==featured.id));
 }
 function renderDashboard(){
+ faceitDashboard(s.team);
  if(!$('dashNext'))return;const d=dashboardData(),next=d.upcoming[0],name=m=>m.display_name||m.name||'Team member',esc=escapeHtml;
  $('roles').textContent=dashboardRoleSubtitle(s.me?.roles,s.team,activeViewRole);
  const picker=$('dashboardTeamSelect');picker.replaceChildren();const followed=new Set(s.me?.user.followed_team_ids||[]);for(const [title,teams]of followed.size?[['Following',(s.teams||[]).filter(t=>followed.has(t.id))],['Other Teams',(s.teams||[]).filter(t=>!followed.has(t.id))]]:[['',(s.teams||[])]] ){const group=title?document.createElement('optgroup'):picker;if(title)group.label=title;for(const t of teams){const o=document.createElement('option');o.value=t.id;o.textContent=`${t.name} · ${t.game_name}`;group.append(o);}if(title&&teams.length)picker.append(group);}picker.value=s.team?.id||'';picker.disabled=!!s.roleSwitching||!(s.teams||[]).length;attachTeamGameFilter(picker,s.teams||[]);
@@ -934,7 +935,7 @@ function appendEventResult(card,event){
   row.append(schEl('strong','',`${label}: ${event.team_score} – ${event.opponent_score}`));
   row.append(schEl('span','eh-muted',`${event._team?.name||s.team?.name||'Your team'} · ${event.opponent||'Opponent'}`));
  }
- if(event.result_source)row.append(schEl('small','eh-muted',`${event.result_source==='necc_verifying'?'NECC · Awaiting verification':event.result_source==='necc_group'?'Synced from NECC schedule':event.result_source==='necc_page'?'Synced from NECC':'Entered manually'} · ${fmt(event.result_updated_at)}`));
+ if(event.result_source)row.append(schEl('small','eh-muted',`${event.result_source==='faceit'?'Synced from FACEIT':event.result_source==='necc_verifying'?'NECC · Awaiting verification':event.result_source==='necc_group'?'Synced from NECC schedule':event.result_source==='necc_page'?'Synced from NECC':'Entered manually'} · ${fmt(event.result_updated_at)}`));
  if(event.necc_match_id&&/^[a-z0-9]{10,40}$/.test(event.necc_match_id)){const link=schEl('a','eh-result-link','View NECC match');link.href='https://necc.v1.leagueos.gg/league/matches/'+event.necc_match_id;link.target='_blank';link.rel='noopener noreferrer';row.append(link);}
  if(!event._team&&event.necc_match_id&&s.team&&canSyncTeam(s.team)){
   const sync=schEl('button','eh-btn tiny','Sync NECC result'),status=schEl('span','eh-result-sync-message');status.setAttribute('role','status');sync.type='button';
@@ -1024,6 +1025,45 @@ function renderNeccSyncAll(box,teams){
   }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
  };
 }
+
+function faceitSettings(box,team){
+ const path='/teams/'+encodeURIComponent(team.id)+'/faceit',section=schEl('section','eh-necc-settings'),toggle=schEl('button','eh-btn tiny','Add competition integration'),content=schEl('div','');
+ toggle.type='button';toggle.hidden=true;section.append(toggle,content);box.append(section);
+ let config=null,busy=false;
+ function draw(){
+  toggle.hidden=true;content.replaceChildren();
+  const form=document.createElement('form'),status=schEl('p','eh-muted');status.setAttribute('role','status');
+  function field(name,value){const l=schEl('label','',name),i=document.createElement('input');i.required=true;i.maxLength=100;i.value=value||'';l.append(i);form.append(l);return i;}
+  const teamId=field('FACEIT team ID',config?.faceit_id),competition=field('Competition ID',config?.competition_id),label=schEl('label','','Competition type'),kind=document.createElement('select');
+  for(const [v,n] of [['championships','Championship'],['tournaments','Tournament']]){const o=schEl('option','',n);o.value=v;kind.append(o);}kind.value=config?.competition_type||'championships';label.append(kind);form.append(label);
+  const save=schEl('button','eh-btn tiny',config?'Update FACEIT link':'Link FACEIT team');save.type='submit';form.append(save);content.append(schEl('h3','','FACEIT Match Sync'),form,status);
+  status.textContent=config?'Linked: '+config.team_name+' · Last synced: '+(config.last_synced?fmt(config.last_synced):'Never')+(config.last_error?' · '+config.last_error:''):'Enter the team and competition IDs.';
+  async function run(fn){if(busy)return;busy=true;for(const b of content.querySelectorAll('button,input,select'))b.disabled=true;try{await fn();}catch(e){status.textContent=e.message;}finally{busy=false;for(const b of content.querySelectorAll('button,input,select'))b.disabled=false;}}
+  form.onsubmit=e=>{e.preventDefault();void run(async()=>{await api(path,'PUT',{teamId:teamId.value.trim(),competitionId:competition.value.trim(),competitionType:kind.value});config=await api(path);draw();});};
+  if(config){const sync=schEl('button','eh-btn tiny','Sync FACEIT matches'),unlink=schEl('button','eh-btn tiny','Unlink FACEIT');sync.type=unlink.type='button';
+   sync.onclick=()=>void run(async()=>{status.textContent='Synchronizing…';const result=await api(path+'/sync','POST',{});config=await api(path);draw();notify('FACEIT: '+result.matched+' matches matched'+(result.truncated?' (partial competition)':''));if(s.team?.id===team.id)await selectTeam(team);});
+   unlink.onclick=()=>{if(!confirm('Unlink FACEIT? Previously imported events will remain.'))return;void run(async()=>{await api(path,'DELETE');config=null;content.replaceChildren();toggle.hidden=false;});};content.append(sync,unlink);
+  }
+ }
+ toggle.onclick=draw;
+ void api(path).then(data=>{if(!section.isConnected)return;config=data;if(config)draw();else toggle.hidden=false;}).catch(()=>section.remove());
+}
+function faceitDashboard(team){
+ document.getElementById('faceitDashboard')?.remove();if(!team)return;const anchor=$('dashSummary');if(!anchor)return;
+ const panel=schEl('section','eh-panel');panel.id='faceitDashboard';panel.hidden=true;anchor.after(panel);const scope=profileScope();
+ void api('/teams/'+encodeURIComponent(team.id)+'/faceit').then(config=>{
+  if(!panel.isConnected||s.team?.id!==team.id||profileScope()!==scope)return;if(!config){panel.remove();return;}
+  const events=(s.events||[]).filter(e=>String(e.id||'').startsWith('faceit-')),final=events.filter(e=>e.result_status==='final'&&e.team_score!=null&&e.opponent_score!=null);
+  const wins=final.filter(e=>e.team_score>e.opponent_score).length,losses=final.filter(e=>e.team_score<e.opponent_score).length;
+  panel.append(schEl('h3','','FACEIT · '+config.team_name),schEl('p','eh-muted',wins+' wins · '+losses+' losses · '+final.length+' completed scored matches'));
+  const upcoming=events.filter(e=>Date.parse(e.starts_at)>Date.now()&&!['cancelled','final'].includes(e.result_status)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+  if(upcoming.length)panel.append(schEl('p','','Next match: '+(upcoming[0].opponent||'TBD')+' · '+fmt(upcoming[0].starts_at)));
+  const members=config.profile?.members||[];if(members.length)panel.append(schEl('p','eh-muted','FACEIT roster: '+members.map(m=>m.nickname).join(', ')));
+  for(const e of [...final].sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)).slice(0,5))panel.append(schEl('p','', (e.opponent||'Opponent')+' · '+e.team_score+' – '+e.opponent_score));
+  panel.append(schEl('small','eh-muted','Last synced: '+(config.last_synced?fmt(config.last_synced):'Never')));panel.hidden=false;
+ }).catch(()=>panel.remove());
+}
+
 function renderMatchSyncPage(){
  const box=$('matchSyncContent');if(!box)return;box.replaceChildren();
  const teams=(s.teams||[]).filter(canSyncTeam);if(!canViewMatchSync())return;
@@ -1032,8 +1072,8 @@ function renderMatchSyncPage(){
  const select=document.createElement('select');select.id='syncTeamSelect';const label=document.createElement('label');label.htmlFor=select.id;label.textContent='Team';
  const current=teams.find(t=>t.id===s.team?.id)||teams[0];
  for(const team of teams){const option=document.createElement('option');option.value=team.id;option.textContent=`${team.name} · ${team.game_name}`;select.append(option);}select.value=current.id;
- const settings=document.createElement('div');if(admin())renderNeccUniversity(box,teams,()=>{settings.replaceChildren();const team=teams.find(t=>t.id===select.value);if(team)renderNeccSettings(settings,team);});box.append(label,select,settings);renderNeccSettings(settings,current);
- select.onchange=()=>{settings.replaceChildren();const team=teams.find(t=>t.id===select.value);if(team)renderNeccSettings(settings,team);};attachTeamGameFilter(select,teams);
+ const settings=document.createElement('div');if(admin())renderNeccUniversity(box,teams,()=>{settings.replaceChildren();const team=teams.find(t=>t.id===select.value);if(team){renderNeccSettings(settings,team);faceitSettings(settings,team);}});box.append(label,select,settings);renderNeccSettings(settings,current);faceitSettings(settings,current);
+ select.onchange=()=>{settings.replaceChildren();const team=teams.find(t=>t.id===select.value);if(team){renderNeccSettings(settings,team);faceitSettings(settings,team);}};attachTeamGameFilter(select,teams);
 }
 
 $('dashboardTeamSelect').addEventListener('change',async e=>{const select=e.target;if(s.roleSwitching)return;const old=s.team?.id||'',team=(s.teams||[]).find(t=>t.id===select.value);if(!team)return;select.disabled=true;try{await selectTeam(team);go('dashboard');}catch(error){select.value=old;notify(error.message,true);}finally{select.disabled=!(s.teams||[]).length;}});
