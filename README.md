@@ -339,3 +339,8 @@ For changes, create a branch from `main`, keep commits focused, and open a pull 
 Built by **Frank Rosello**. [GitHub](https://github.com/frankrosello) · [LinkedIn](https://www.linkedin.com/in/frank-rosello/)
 
 Released under the [MIT License](LICENSE). EsportsHub is independently developed; third-party game and league services remain separate from this project.
+
+
+### Future FACEIT seasons
+
+Competition search derives season options from live search results instead of hardcoding season numbers. Use Refresh league seasons, select a discovered season, and optionally exclude qualifiers and playoffs. The official Overwatch league history is linked separately. Regular league discovery and team schedule syncing are not guaranteed by the documented Data API; league URL IDs must not be assumed to be championship IDs. Existing links are not automatically migrated to a new season.
