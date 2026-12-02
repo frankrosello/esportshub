@@ -1968,3 +1968,36 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 /* Native FACEIT dashboard card: no viewport positioning or separate move controls. */
 .eh-faceit-mini{width:100%;min-width:0;box-sizing:border-box}.eh-faceit-mini[hidden]{display:none!important}.eh-faceit-mini-head h2{margin:0}.eh-faceit-mini-body{display:grid;gap:6px;margin-top:10px}.eh-faceit-mini-body p{margin:0}.eh-faceit-mini-record{font-size:26px;color:var(--hud-highlight)}.eh-faceit-mini-result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;border-top:1px solid var(--border);padding-top:8px}.eh-faceit-mini-result small{grid-column:1/-1}.eh-faceit-mini-result strong{overflow-wrap:anywhere}.eh-faceit-mini-result span{white-space:nowrap}.eh-faceit-mini-body>.eh-btn{margin-top:5px;justify-self:start}.sch-filters{flex-wrap:wrap}.sch-filters select{min-width:0}
 
+
+
+/* FACEIT scoreboards share Workshop Analysis table styling and native HUD colors. */
+dialog.eh-faceit-scoreboard{width:min(1200px,calc(100vw - 32px))!important;max-width:min(1200px,calc(100vw - 32px))!important;max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
+.eh-faceit-scoreboard-content,.eh-faceit-round-panel,.eh-faceit-player-links,.eh-faceit-personal-settings{min-width:0;display:grid;gap:14px}
+.eh-faceit-scoreboard-toolbar,.eh-faceit-round-controls{flex-wrap:wrap;gap:8px}
+.eh-faceit-round-controls select{flex:1;min-width:0;width:auto}
+.eh-faceit-series-summary{display:grid;gap:5px;justify-items:center;text-align:center;padding:16px}
+.eh-faceit-series-score{font-size:clamp(28px,4vw,44px);font-variant-numeric:tabular-nums}
+.eh-faceit-map-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px}
+.eh-faceit-map-tile{position:relative;display:grid;gap:4px;text-align:left;min-width:0;white-space:normal;padding:12px!important;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--border)!important;clip-path:none!important;box-shadow:none!important}
+.eh-faceit-map-tile[aria-pressed=true]{border-color:var(--hud-highlight)!important;box-shadow:inset 0 0 0 1px var(--hud-highlight)!important}
+.eh-faceit-map-tile:disabled{opacity:.7}
+.eh-faceit-map-score{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.eh-faceit-map-outcome{font-size:11px;font-weight:700;position:absolute;top:10px;right:10px}
+.eh-faceit-scoreboard-wrap,.eh-faceit-player-links .table-wrap{max-width:100%;width:100%;overflow-x:auto}
+.eh-faceit-scoreboard-wrap table{width:100%;min-width:680px;border-collapse:collapse}
+.eh-faceit-scoreboard-wrap :is(th,td){white-space:nowrap}
+.eh-faceit-scoreboard-team th{background:var(--surface);color:var(--hud-highlight);text-align:left;padding:12px}
+.eh-faceit-scoreboard-player{white-space:nowrap}
+.eh-faceit-player-links .table-wrap table{min-width:780px;width:100%}
+.eh-faceit-player-links .table-wrap select{min-width:145px;max-width:240px}
+.eh-faceit-sync-subtabs{margin-block:12px}
+.eh-faceit-personal-form,.eh-faceit-personal-account,.eh-faceit-account-details,.eh-faceit-profile-account{display:grid;gap:8px;min-width:0}
+.eh-faceit-personal-form{max-width:520px}
+.eh-faceit-personal-form label:not(.eh-inline-check){display:grid;gap:5px}
+.eh-faceit-account-name{font-weight:700;color:var(--hud-highlight);overflow-wrap:anywhere}
+.eh-faceit-levels{display:flex;flex-wrap:wrap;gap:8px}
+.eh-faceit-level-card{display:grid;gap:4px;align-content:start;min-width:85px;border:1px solid var(--border);padding:8px 10px;background:var(--surface)}
+.eh-faceit-level-badge{display:inline-flex;width:max-content;align-items:center;border:1px solid #ff7733;padding:3px 7px;font-weight:700;font-size:12px;letter-spacing:.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.eh-faceit-profile-account{margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+.eh-faceit-personal-account .eh-row,.eh-faceit-player-links>.eh-row{flex-wrap:wrap}
+@media(max-width:640px){dialog.eh-faceit-scoreboard{width:calc(100vw - 12px)!important;max-width:calc(100vw - 12px)!important;max-height:calc(100dvh - 12px);padding:12px!important}.eh-faceit-round-controls select{order:-1;flex-basis:100%}.eh-faceit-round-controls .eh-btn{flex:1}.eh-faceit-map-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.eh-faceit-sync-subtabs{display:flex;flex-wrap:wrap}.eh-faceit-personal-form .eh-btn{width:100%}}
