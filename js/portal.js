@@ -643,6 +643,7 @@ function schCalendar(box,evs){
   if(todays.length)todays.forEach(e=>view.append(schCard(e)));else view.append(schEl('p','eh-muted','No events this day.'));
   box.append(view);
 }
+function matchProvider(e){if(e.result_source==='faceit'||String(e.id||'').startsWith('faceit-'))return 'faceit';if(e.necc_match_id||String(e.result_source||'').startsWith('necc'))return 'necc';return 'other';}
 function renderSchedule(){
   if(location.hash==='#schedule')updateTabTitle('schedule');
   const box=$('events');box.replaceChildren();
@@ -670,10 +671,10 @@ function renderSchedule(){
   const upcoming=evs.filter(e=>e.d>=new Date()&&!['final','cancelled','postponed'].includes(e.result_status)&&!String(e.title).startsWith('[Cancelled]'));
   const overview=schEl('div','sch-overview');for(const [value,label] of [[upcoming.filter(e=>e.d-Date.now()<7*86400000).length,'in the next 7 days'],[upcoming.filter(e=>e.type==='match').length,upcoming.filter(e=>e.type==='match').length===1?'upcoming match':'upcoming matches'],[upcoming.filter(e=>['practice','scrim'].includes(e.type)).length,'practices']]){const metric=schEl('div','');metric.append(schEl('strong','',String(value)),schEl('span','',label));overview.append(metric);}box.append(overview);
   const filters=schEl('div','sch-filters'),search=document.createElement('input');search.type='search';search.placeholder='Search events or opponents';search.setAttribute('aria-label','Search events or opponents');search.value=s.scheduleSearch||'';
-  const type=document.createElement('select');type.setAttribute('aria-label','Filter event type');for(const [value,label]of [['','All event types'],['match','Matches'],['practice','Practices'],['vod','VOD Reviews'],['esports','Esports Events'],['event','Other Events']]){const option=document.createElement('option');option.value=value;option.textContent=label;type.append(option);}type.value=s.scheduleType||'';filters.append(search,type);
+  const type=document.createElement('select');type.setAttribute('aria-label','Filter event type');for(const [value,label]of [['','All event types'],['match','Matches'],['practice','Practices'],['vod','VOD Reviews'],['esports','Esports Events'],['event','Other Events']]){const option=document.createElement('option');option.value=value;option.textContent=label;type.append(option);}type.value=s.scheduleType||'';const provider=document.createElement('select');provider.setAttribute('aria-label','Competition provider');for(const [value,label] of [['','All Games & Events'],['faceit','FACEIT Games'],['necc','NECC Games'],['other','Other Games']])provider.append(new Option(label,value));provider.value=s.scheduleProvider||'';filters.append(search,type,provider);
   const count=schEl('p','sch-filter-count'),view=schEl('div','sch-results');box.append(filters,count,view);
-  const draw=()=>{s.scheduleSearch=search.value;s.scheduleType=type.value;const query=search.value.trim().toLowerCase(),filtered=evs.filter(e=>(!type.value||(e.type==='scrim'?'practice':e.type)===type.value)&&(!query||[e.title,e.opponent,e.notes,e._team?.name].some(x=>String(x||'').toLowerCase().includes(query))));count.textContent=`${filtered.length} event${filtered.length===1?'':'s'} · All times Eastern (EST/EDT)`;view.replaceChildren();if(s.schedView==='calendar')schCalendar(view,filtered);else schList(view,filtered);};
-  search.oninput=draw;type.onchange=draw;draw();
+  const draw=()=>{s.scheduleSearch=search.value;s.scheduleType=type.value;s.scheduleProvider=provider.value;const query=search.value.trim().toLowerCase(),filtered=evs.filter(e=>(!provider.value||(e.type==='match'&&matchProvider(e)===provider.value))&&(!type.value||(e.type==='scrim'?'practice':e.type)===type.value)&&(!query||[e.title,e.opponent,e.notes,e._team?.name].some(x=>String(x||'').toLowerCase().includes(query))));count.textContent=`${filtered.length} event${filtered.length===1?'':'s'} · All times Eastern (EST/EDT)`;view.replaceChildren();if(s.schedView==='calendar')schCalendar(view,filtered);else schList(view,filtered);};
+  search.oninput=draw;type.onchange=draw;provider.onchange=()=>{if(provider.value)type.value='match';draw();};if(provider.value)type.value='match';draw();
 }
 
 
@@ -1194,7 +1195,7 @@ function faceitDashboard(team){
   body.append(schEl('p','eh-muted',config.league?faceitLeagueStatus(config.league):config.team_name),schEl('strong','eh-faceit-mini-record',wins+'–'+losses+(draws?'–'+draws:'')),schEl('small','eh-muted',config.league?'Regular season record':'Synced match record'));
   function result(label,event){if(!event)return;const row=schEl('div','eh-faceit-mini-result');row.append(schEl('small','eh-muted',label),schEl('strong','','vs '+(event.opponent||'Opponent')),schEl('span','',event.team_score+' – '+event.opponent_score+(event.result_status==='final'?(event.team_score>event.opponent_score?' · W':event.team_score<event.opponent_score?' · L':' · D') :'')));body.append(row);}
   result('Current match · last synced score',live);result('Last result',last);if(!live&&!last)body.append(schEl('p','eh-muted','No synced results yet.'));
-  const link=schEl('button','eh-btn tiny','View FACEIT Games');link.type='button';link.onclick=()=>{s.scheduleProvider='faceit';go('schedule');renderSchedule();};if(!guestOnly())body.append(link);panel.hidden=false;restore();
+  const link=schEl('button','eh-btn tiny','View FACEIT Games');link.type='button';link.onclick=()=>{s.scheduleProvider='faceit';s.scheduleType='match';s.scheduleSearch='';go('schedule');renderSchedule();};if(!guestOnly())body.append(link);panel.hidden=false;restore();
  }).catch(()=>panel.remove());
 }
 
