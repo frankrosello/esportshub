@@ -1938,3 +1938,26 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
     border-bottom-color:var(--hud-highlight)!important;
   }
 }
+
+/* FACEIT matching: predictable full-width search, selection and result cards. */
+.eh-faceit-form{display:grid;gap:14px;min-width:0}
+.eh-faceit-form>label{margin:0!important}
+.eh-faceit-picker{display:grid!important;gap:10px;min-width:0;padding:14px!important;align-items:stretch!important;border-radius:10px}
+.eh-faceit-picker h3,.eh-faceit-picker p{margin:0!important;overflow-wrap:anywhere}
+.eh-faceit-picker h3{font-size:15px}
+.eh-faceit-picker>.eh-assignment-preview{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.eh-faceit-search{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.eh-faceit-search input{width:100%;min-width:0;margin:0!important;box-sizing:border-box}
+.eh-faceit-search button,.eh-faceit-result button{min-height:36px;white-space:nowrap}
+.eh-faceit-results{display:grid;gap:8px;max-height:340px;overflow:auto;overscroll-behavior:contain;min-width:0}
+.eh-faceit-results:empty{display:none}
+.eh-faceit-result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.eh-faceit-result-copy{min-width:0;overflow-wrap:anywhere}
+.eh-faceit-result-copy strong{font-size:14px;display:block}
+.eh-faceit-result-copy p{font-size:12px;margin-top:4px!important}
+.eh-faceit-picker details{padding-top:8px;border-top:1px solid var(--border)}
+.eh-faceit-picker summary{cursor:pointer;color:var(--muted);font-size:12px}
+.eh-faceit-picker details label{margin-top:10px!important}
+.eh-faceit-suggested>button{justify-self:start}
+.eh-faceit-picker [hidden]{display:none!important}
+@media(max-width:600px){.eh-faceit-picker{padding:12px!important}.eh-faceit-search input{font-size:16px!important}.eh-faceit-search button,.eh-faceit-result button{min-height:44px}.eh-faceit-result{grid-template-columns:minmax(0,1fr);gap:8px}.eh-faceit-result button{width:100%}.eh-faceit-suggested>button{width:100%}}

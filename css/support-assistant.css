@@ -1,22 +1,34 @@
-/* Floating help uses the existing HUD theme and controls. */
+/* Support chat: fixed header/composer with one scrolling conversation. */
 .eh-support{position:fixed;right:24px;bottom:24px;z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px)}
 .eh-support [hidden],.eh-support[hidden]{display:none!important}
 .eh-support-launch{display:flex;align-items:center;gap:8px;min-height:48px;box-shadow:0 6px 24px #0004}
 .eh-support-launch svg{width:24px;height:24px}
-.eh-support-panel{width:min(400px,calc(100vw - 32px));height:min(620px,calc(100dvh - 110px));box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px!important;box-shadow:0 14px 40px #0005;background:var(--surface);color:var(--ink);min-height:0}
-.eh-support-header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding-bottom:12px}
-.eh-support-header h2{margin:4px 0 0!important;font-size:18px}
-.eh-support-actions{display:flex;align-items:center;gap:6px}
-.eh-support-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px}
-.eh-support-message{align-self:flex-start;max-width:92%;min-width:0;border:1px solid var(--border);background:var(--bg);padding:10px 12px}
-.eh-support-message.is-user{align-self:flex-end;background:var(--accent-bg);border-color:var(--hud-highlight)}
-.eh-support-message span{font-size:11px}
-.eh-support-message p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:4px 0 0;font-size:13px}
-.eh-support-prompts{display:flex;gap:6px;flex-wrap:wrap}
-.eh-support-prompts button{white-space:normal;text-align:left}
-.eh-support-form{display:flex;gap:8px;align-items:flex-end;margin:0}
-.eh-support-form textarea{flex:1;min-width:0;margin:0!important;resize:none;min-height:48px}
-.eh-support-form button{min-height:44px}
-.eh-support-privacy{font-size:10px!important;line-height:1.4;margin:0!important}
-@media(max-width:600px){.eh-support{right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}.eh-support-panel{width:calc(100vw - 24px);height:min(620px,calc(100dvh - 90px));padding:12px!important}.eh-support-form textarea{font-size:16px!important}.eh-support-actions button{min-height:36px}}
-@media(max-height:420px){.eh-support-panel{height:calc(100dvh - 76px);gap:6px}.eh-support-prompts{display:none}.eh-support-privacy{font-size:9px!important}}
+.eh-support-panel{width:min(420px,calc(100vw - 32px));height:min(640px,calc(100dvh - 112px));box-sizing:border-box;display:flex;flex-direction:column;gap:0;padding:0!important;overflow:hidden;box-shadow:0 14px 40px #0005;background:var(--surface);color:inherit;min-height:0;border-radius:16px}
+.eh-support-header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding:16px;background:var(--surface);flex-shrink:0}
+.eh-support-identity,.eh-support-actions{display:flex;align-items:center;gap:10px;min-width:0}
+.eh-support-title{min-width:0}
+.eh-support-title h2{margin:0 0 4px!important;font-size:16px;line-height:1.2}
+.eh-support-title span{font-size:12px}
+.eh-support-avatar{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:var(--accent,#6945a6);color:#fff;flex-shrink:0}
+.eh-support-avatar svg{width:26px;height:26px}
+.eh-support-icon{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;padding:6px}
+.eh-support-icon:hover,.eh-support-icon:focus-visible{border-color:var(--border);background:var(--bg)}
+.eh-support-icon svg{width:19px;height:19px}
+.eh-support-body{flex:1;min-height:0;display:flex;overflow:hidden}
+.eh-support-log{flex:1;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:18px 16px}
+.eh-support-message{align-self:flex-start;max-width:95%;min-width:0;border:1px solid var(--border);border-radius:12px 12px 12px 4px;background:var(--bg);padding:12px 14px}
+.eh-support-message.is-user{align-self:flex-end;background:var(--accent-bg);border-color:var(--hud-highlight);border-radius:12px 12px 4px 12px}
+.eh-support-message span{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.eh-support-message p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:6px 0 0;font-size:13px}
+.eh-support-prompts{display:grid;gap:8px;width:100%;margin-top:2px}
+.eh-support-prompt{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;white-space:normal;min-height:42px;border:1px solid var(--border);border-radius:9px;background:transparent;color:var(--accent);padding:10px 12px;cursor:pointer;font:inherit;font-size:13px}
+.eh-support-prompt:hover,.eh-support-prompt:focus-visible{background:var(--bg);border-color:var(--accent)}
+.eh-support-chevron{font-size:20px;line-height:1;color:var(--muted)}
+.eh-support-footer{flex-shrink:0;border-top:1px solid var(--border);padding:12px 16px;display:grid;gap:8px;background:var(--surface)}
+.eh-support-form{display:flex;gap:8px;align-items:center;margin:0}
+.eh-support-form textarea{flex:1;min-width:0;margin:0!important;resize:none;min-height:46px;max-height:100px;border-radius:10px}
+.eh-support-send{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center;padding:0!important;border-radius:10px}
+.eh-support-send svg{width:20px;height:20px}
+.eh-support-privacy{font-size:10px!important;line-height:1.4;margin:0!important;text-align:center}
+@media(max-width:600px){.eh-support{right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}.eh-support-panel{width:calc(100vw - 24px);height:min(660px,calc(100dvh - 88px))}.eh-support-header,.eh-support-footer{padding:12px}.eh-support-log{padding:14px 12px}.eh-support-form textarea{font-size:16px!important}.eh-support-icon{width:36px;height:36px}}
+@media(max-height:420px){.eh-support-panel{height:calc(100dvh - 76px)}.eh-support-header,.eh-support-footer{padding:8px 12px}.eh-support-privacy{font-size:9px!important}}
