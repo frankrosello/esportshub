@@ -1061,7 +1061,7 @@ function faceitSettings(box,team){
      if(!Array.isArray(data.items))throw Error('Invalid search response.');
      const season=name=>Number(String(name||'').match(/\b(?:season\s*|s)(\d+)\b/i)?.[1]||0);
      const items=data.items.filter(item=>!game||String(item.game||'').toLowerCase()===game);
-     if(type!=='teams')items.sort((a,b)=>{const x=season(a.name),y=season(b.name);return (x&&y?y-x:0)||(Number(b.started_at)||0)-(Number(a.started_at)||0)||y-x||String(a.name).localeCompare(String(b.name),undefined,{numeric:true});});
+     if(type!=='teams')items.sort((a,b)=>{const x=season(a.name),y=season(b.name);return y-x||(Number(b.started_at)||0)-(Number(a.started_at)||0)||String(a.name).localeCompare(String(b.name),undefined,{numeric:true});});
      message.textContent=items.length?items.length+' results'+(type!=='teams'?' · newest seasons first':'')+(data.truncated||data.items.length>=(data.limit||30)?' · refine your search for more results':'')+'.':'No matching results. Try another name, game filter, or enter the ID manually.';
      for(const item of items){
       const row=schEl('div','eh-item'),copy=schEl('div',''),choose=schEl('button','eh-btn tiny','Select');
