@@ -1047,10 +1047,16 @@ function faceitSettings(box,team){
    const toolbar=schEl('div','eh-row'),search=document.createElement('input'),button=schEl('button','eh-btn tiny','Search'),results=schEl('div',''),message=schEl('p','eh-muted'),selected=schEl('p','eh-assignment-preview');
    search.type='search';search.placeholder='Search '+title.toLowerCase();search.setAttribute('aria-label','Search '+title.toLowerCase());search.maxLength=100;button.type='button';message.setAttribute('role','status');results.setAttribute('aria-label',title+' search results');
    const manual=document.createElement('details'),summary=schEl('summary','','Enter ID manually'),idLabel=schEl('label','',title+' ID'),id=document.createElement('input');id.required=true;id.maxLength=100;id.value=initialId||'';id.pattern='[A-Za-z0-9_-]+';idLabel.append(id);manual.append(summary,idLabel);
-   let name=initialName||'',request=0,searching=false;
+   let name=initialName||'',request=0,searching=false,found=[];
+   const isCompetition=getKind()!=='teams',seasonFilter=document.createElement('select'),seasonLabel=schEl('label','','Season'),regularLabel=schEl('label','eh-inline-check'),regular=document.createElement('input'),discover=schEl('button','eh-btn tiny','Refresh league seasons');
+   regular.type='checkbox';regularLabel.append(regular,document.createTextNode(' Regular league only (exclude qualifiers and playoffs)'));discover.type='button';seasonLabel.append(seasonFilter);
+   const seasonOf=n=>Number(String(n||'').match(/\b(?:season\s*|s)(\d+)\b/i)?.[1]||0);
+   function seasons(){const previous=seasonFilter.value;seasonFilter.replaceChildren();for(const [v,n] of [['','All seasons'],...Array.from(new Set(found.map(x=>seasonOf(x.name)).filter(Boolean))).sort((a,b)=>b-a).map(n=>[String(n),'Season '+n])]){const o=schEl('option','',n);o.value=v;seasonFilter.append(o);}seasonFilter.value=Array.from(seasonFilter.options).some(o=>o.value===previous)?previous:'';}
+   function renderFound(){results.replaceChildren();const items=found.filter(x=>(!seasonFilter.value||seasonOf(x.name)===Number(seasonFilter.value))&&(!regular.checked||(!/\b(?:qualifiers?|playoffs?|fast[ -]?track)\b/i.test(x.name)&&/\bleague\b/i.test(x.name))));message.textContent=items.length?items.length+' matching results · newest seasons first':'No matching league results exposed by FACEIT. Clear filters or enter a competition ID manually.';for(const item of items){const row=schEl('div','eh-item'),copy=schEl('div',''),choose=schEl('button','eh-btn tiny','Select');copy.append(schEl('strong','',item.name),schEl('p','eh-muted',[item.game,item.region,item.status,item.organizer].filter(Boolean).join(' · ')||item.id));choose.type='button';choose.onclick=()=>{if(busy||!panel.isConnected)return;id.value=item.id;name=item.name;update();results.replaceChildren();message.textContent='Selection saved to this form.';};row.append(copy,choose);results.append(row);}}
+   seasonFilter.onchange=regular.onchange=renderFound;discover.onclick=()=>{search.value='FACEIT League';void lookup();};seasons();
    function update(){selected.textContent=id.value.trim()?'Selected: '+(name||id.value.trim()):'No selection';}
    id.addEventListener('input',()=>{name='';update();});id.addEventListener('invalid',()=>{manual.open=true;});
-   function reset(){request++;searching=false;id.value='';name='';results.replaceChildren();message.textContent='';button.disabled=false;search.disabled=false;update();}
+   function reset(){request++;searching=false;found=[];seasons();id.value='';name='';results.replaceChildren();message.textContent='';button.disabled=false;search.disabled=false;update();}
    async function lookup(){
     if(busy||searching)return;const term=search.value.trim();if(term.length<2){message.textContent='Enter at least two characters.';return;}
     const token=++request,type=getKind(),scope=profileScope(),game=gameFilter.value;searching=true;button.disabled=true;search.disabled=true;results.replaceChildren();message.textContent='Searching FACEIT…';
@@ -1059,9 +1065,10 @@ function faceitSettings(box,team){
      const data=await api(path+'/search?'+new URLSearchParams({kind:type,q:term,game}));
      if(!current())return;
      if(!Array.isArray(data.items))throw Error('Invalid search response.');
-     const season=name=>Number(String(name||'').match(/\b(?:season\s*|s)(\d+)\b/i)?.[1]||0);
+     const season=seasonOf;
      const items=data.items.filter(item=>!game||String(item.game||'').toLowerCase()===game);
      if(type!=='teams')items.sort((a,b)=>{const x=season(a.name),y=season(b.name);return y-x||(Number(b.started_at)||0)-(Number(a.started_at)||0)||String(a.name).localeCompare(String(b.name),undefined,{numeric:true});});
+     if(isCompetition){found=items;seasons();renderFound();if(data.truncated||data.items.length>=(data.limit||30))message.textContent+=' · Search may be incomplete; refine the league name.';return;}
      message.textContent=items.length?items.length+' results'+(type!=='teams'?' · newest seasons first':'')+(data.truncated||data.items.length>=(data.limit||30)?' · refine your search for more results':'')+'.':'No matching results. Try another name, game filter, or enter the ID manually.';
      for(const item of items){
       const row=schEl('div','eh-item'),copy=schEl('div',''),choose=schEl('button','eh-btn tiny','Select');
@@ -1072,7 +1079,7 @@ function faceitSettings(box,team){
     finally{if(current()){searching=false;button.disabled=busy;search.disabled=busy;}}
    }
    button.onclick=()=>void lookup();search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void lookup();}});
-   toolbar.append(search,button);panel.append(heading,hint,toolbar,message,results,selected,manual);form.append(panel);update();pickers.push({reset});return {id,reset};
+   toolbar.append(search,button);panel.append(heading,hint,toolbar);if(isCompetition)panel.append(discover,seasonLabel,regularLabel);panel.append(message,results,selected,manual);form.append(panel);update();pickers.push({reset});return {id,reset};
   }
   const teamPicker=picker('FACEIT team',config?.faceit_id,config?.team_name,()=> 'teams'),teamId=teamPicker.id;
   form.append(label);
