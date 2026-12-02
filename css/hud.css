@@ -1267,7 +1267,43 @@ body #customStatusDialog .eh-status-fields input{margin:0!important}
 #concerns .hud-concern-library .eh-reports-total{margin-top:0}
 @media(max-width:900px){#concerns .hud-concern-library .eh-concern-list{max-height:280px;overflow:auto}}
 
-.eh-admin-export>p{max-width:850px;line-height:1.65}.eh-export-datasets{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:20px 0;padding:18px;border:1px solid var(--border)}.eh-export-datasets legend{padding:0 8px;font-weight:700}.eh-admin-export .eh-export-check{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.5}.eh-export-check input{flex:0 0 auto;margin-top:3px;accent-color:var(--hud-highlight)}.eh-export-options{display:flex;gap:18px;flex-wrap:wrap;align-items:end;margin-bottom:20px}.eh-export-options>label{display:grid;gap:6px;flex:1 1 200px}.eh-export-options>.eh-export-check{display:flex;align-self:center}.eh-admin-export>.eh-row{gap:10px;justify-content:flex-start;flex-wrap:wrap}.eh-admin-export [data-export-status]{min-height:24px;overflow-wrap:anywhere}
+/* Data Export: reuse the member-management grid, HUD panels and theme tokens. */
+#dashboardShell .eh-admin-export,#dashboardShell .eh-export-layout,#dashboardShell .eh-export-sidebar{min-width:0;max-width:100%}
+#dashboardShell .eh-export-layout{align-items:start}
+.eh-export-summary>.eh-panel,.eh-export-layout>.eh-panel,.eh-export-sidebar>.eh-panel{min-width:0;margin:0!important}
+.eh-export-sidebar{display:grid;gap:18px}
+.eh-export-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0}
+.eh-export-search-label{flex:1 1 180px;min-width:0}
+.eh-export-search-label input{width:100%;min-width:0;margin:6px 0 0!important}
+.eh-export-selection-actions,.eh-export-actions{display:flex;flex-wrap:wrap;gap:8px}
+.eh-export-datasets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:0;padding:0;border:0;min-inline-size:0}
+.eh-export-datasets legend{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px;padding:0}
+#dashboardShell .eh-admin-export .eh-export-check{display:flex!important;align-items:center;gap:12px;margin:0;min-width:0;font-size:13px;line-height:1.5}
+.eh-export-datasets>.eh-export-check{padding:12px;border:1px solid var(--border);background:var(--surface);cursor:pointer;min-height:44px;box-sizing:border-box}
+.eh-export-datasets>.eh-export-check:has(input:checked){background:var(--accent-bg);border-color:var(--hud-highlight);box-shadow:inset 3px 0 var(--hud-highlight)}
+.eh-export-datasets>.eh-export-check:hover{border-color:var(--hud-highlight)}
+.eh-export-datasets>.eh-export-check[hidden],.eh-admin-export [hidden]{display:none!important}
+.eh-export-check span{min-width:0;overflow-wrap:anywhere}
+.eh-export-check input[type=checkbox]{flex:0 0 auto;width:18px!important;height:18px;min-height:0!important;margin:0!important;accent-color:var(--hud-highlight)}
+.eh-export-options{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:16px 0}
+.eh-export-options>label{min-width:0}
+.eh-export-options select{width:100%;min-width:0}
+.eh-export-options small{display:block}
+.eh-export-actions{margin-top:16px}
+.eh-export-actions [data-export-generate]{flex:1 1 140px}
+.eh-admin-export [data-export-progress]{width:100%;margin-top:16px;accent-color:var(--hud-highlight)}
+.eh-admin-export [data-export-status]{min-height:24px;overflow-wrap:anywhere;margin-bottom:0}
+.eh-export-privacy p{overflow-wrap:anywhere}
+@media(max-width:600px){
+ #dashboardShell .eh-export-summary{gap:8px}
+ #dashboardShell #pageContent .eh-export-summary>.eh-panel{padding:12px 8px!important}
+ .eh-export-summary strong{font-size:20px}
+ .eh-export-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
+ .eh-export-selection-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .eh-export-datasets{grid-template-columns:minmax(0,1fr)}
+ #dashboardShell .eh-admin-export .eh-btn{min-height:44px;white-space:normal}
+ .eh-export-actions>*{flex:1 1 100%!important}
+}
 
 /* Embedded Clerk forms share the site's single HUD frame; keep verification and errors intact. */
 #loginPage :is(#clerk-sign-in,#clerk-sign-up){width:100%;min-width:0;margin-top:22px}
