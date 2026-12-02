@@ -350,3 +350,8 @@ Released under the [MIT License](LICENSE). EsportsHub is independently developed
 ### Future FACEIT seasons
 
 Competition search derives season options from live search results instead of hardcoding season numbers. Use Refresh league seasons, select a discovered season, and optionally exclude qualifiers and playoffs. The official Overwatch league history is linked separately. Regular league discovery and team schedule syncing are not guaranteed by the documented Data API; league URL IDs must not be assumed to be championship IDs. Existing links are not automatically migrated to a new season.
+
+
+### Regular FACEIT League season sync
+
+Choose Organization → Match Sync → FACEIT, select a game and team, and choose **Regular league season**. Enter a season number and optional region/division (e.g. `11 NA Open`). The Worker searches published championship records by season-name prefix, excludes qualifiers/playoffs, and returns regular-season stages. Select the actual division championship and save the link. If discovery misses a stage, choose **Find from match room** and paste an official FACEIT match room URL from that stage; the Worker resolves its championship through the documented match and championship endpoints. The parent league/season URL is not a championship ID. Requires the league-sync Worker update. Existing sync imports only the linked team's matched events, with a 1,000-match scan cap per competition and no automatic migration to a new season. Future season numbers are not hardcoded. Coverage depends on FACEIT public API availability and naming; live verification is required.
