@@ -1,0 +1,22 @@
+/* Floating help uses the existing HUD theme and controls. */
+.eh-support{position:fixed;right:24px;bottom:24px;z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px)}
+.eh-support [hidden],.eh-support[hidden]{display:none!important}
+.eh-support-launch{display:flex;align-items:center;gap:8px;min-height:48px;box-shadow:0 6px 24px #0004}
+.eh-support-launch svg{width:24px;height:24px}
+.eh-support-panel{width:min(400px,calc(100vw - 32px));height:min(620px,calc(100dvh - 110px));box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px!important;box-shadow:0 14px 40px #0005;background:var(--surface);color:var(--ink);min-height:0}
+.eh-support-header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding-bottom:12px}
+.eh-support-header h2{margin:4px 0 0!important;font-size:18px}
+.eh-support-actions{display:flex;align-items:center;gap:6px}
+.eh-support-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px}
+.eh-support-message{align-self:flex-start;max-width:92%;min-width:0;border:1px solid var(--border);background:var(--bg);padding:10px 12px}
+.eh-support-message.is-user{align-self:flex-end;background:var(--accent-bg);border-color:var(--hud-highlight)}
+.eh-support-message span{font-size:11px}
+.eh-support-message p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:4px 0 0;font-size:13px}
+.eh-support-prompts{display:flex;gap:6px;flex-wrap:wrap}
+.eh-support-prompts button{white-space:normal;text-align:left}
+.eh-support-form{display:flex;gap:8px;align-items:flex-end;margin:0}
+.eh-support-form textarea{flex:1;min-width:0;margin:0!important;resize:none;min-height:48px}
+.eh-support-form button{min-height:44px}
+.eh-support-privacy{font-size:10px!important;line-height:1.4;margin:0!important}
+@media(max-width:600px){.eh-support{right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}.eh-support-panel{width:calc(100vw - 24px);height:min(620px,calc(100dvh - 90px));padding:12px!important}.eh-support-form textarea{font-size:16px!important}.eh-support-actions button{min-height:36px}}
+@media(max-height:420px){.eh-support-panel{height:calc(100dvh - 76px);gap:6px}.eh-support-prompts{display:none}.eh-support-privacy{font-size:9px!important}}
