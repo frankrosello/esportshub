@@ -381,3 +381,8 @@ Open Past FACEIT seasons → Add/Edit past season → Import from FACEIT. Enter 
 
 
 Use **Find past seasons** under Past FACEIT seasons to discover completed, numbered championships returned by the linked team's competition search. Select Import to populate the game, season, historical team and championship IDs and fetch the results preview. Region and division must still be reviewed or entered before saving. Discovery is cached in the open settings view for five minutes. The existing Worker discovery endpoint has bounded recent-history coverage; older seasons or teams with a different historical FACEIT ID may require manual search. No automatic save or background polling occurs.
+
+
+### Direct historical championship discovery
+
+Find past seasons defaults to the previous registered season and current region/division when available. Expand Historical search options to change the season, filter, or historical FACEIT team ID. The updated Worker searches past championships, checks exact team IDs against results and subscription records, and returns unverified candidate stages separately. Each direct search is bounded to six stages and 18 upstream requests; some registrations and results may be beyond the scanned pages. Select a candidate to check/import using the existing results preview. No season number falls back to bounded player-history discovery. The saved history count refers only to saved EsportsHub records. No claims of complete coverage or automatic membership verification by name. Deploy the direct-history Worker before using this feature.
