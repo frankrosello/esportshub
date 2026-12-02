@@ -1226,17 +1226,25 @@ async function renderFaceitPastSeasons(){
   status.textContent=items.length?items.length+' Saved Season'+(items.length===1?'':'s'):'No Past FACEIT Seasons Saved.';
   if(!items.length){box.append(schEl('p','eh-muted','A game manager can import completed seasons from Organization → Match Sync → FACEIT.'));return;}
   const layout=schEl('div','eh-faceit-history-layout'),nav=schEl('div','eh-faceit-history-list'),detail=schEl('section','eh-panel eh-faceit-history-detail');layout.append(nav,detail);box.append(layout);
-  const buttons=[];
-  function draw(entry,index){
+  const buttons=[];let detailRequest=0;
+  async function draw(entry,index){
+   const revision=++detailRequest,active=()=>current()&&revision===detailRequest;
    detail.replaceChildren();buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
    detail.append(faceitHistorySummary(entry));
    const metrics=schEl('div','eh-season-metrics');
    const wins=entry.wins,losses=entry.losses,draws=entry.draws,complete=[wins,losses,draws].every(v=>v!=null&&Number.isFinite(Number(v))),total=complete?Number(wins)+Number(losses)+Number(draws):null;
    for(const [label,value] of [['Wins',wins],['Losses',losses],['Draws',draws],['Win Rate',total>0?(100*Number(wins)/total).toFixed(1)+'%':'—']]){const m=schEl('div','');m.append(schEl('strong','',String(value??'—')),schEl('small','',label));metrics.append(m);}detail.append(metrics);
-   const ids=new Set([entry.competition_id,...Array.from(String(entry.notes||'').matchAll(/FACEIT [^:\n]+:[^\n]*?\(([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\)/gi),m=>m[1])].filter(v=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(v||''))).map(v=>String(v).toLowerCase()));
-   const events=(Array.isArray(s.events)?s.events:[]).filter(e=>matchProvider(e)==='faceit'&&e.result_status==='final'&&[e.faceit_competition_id,e.competition_id,e.source_competition_id].some(id=>ids.has(String(id||'').toLowerCase()))).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at));
    detail.append(schEl('h3','','Match Results'));
-   if(!events.length){detail.append(schEl('p','eh-muted','No completed matches could be matched to this saved competition. The season summary is still available.'));}
+   const resultStatus=schEl('p','eh-muted','Loading Match Results…');resultStatus.setAttribute('role','status');detail.append(resultStatus);
+   let response;
+   try{response=await api('/teams/'+encodeURIComponent(team.id)+'/faceit/history/'+encodeURIComponent(entry.id));}
+   catch(e){if(active()){resultStatus.textContent=e.status===404?'Historical match details unavailable. Deploy the current FACEIT Past Seasons Worker or check that the season still exists.':'Could Not Load Match Results: '+e.message;const retry=schEl('button','eh-btn tiny','Retry');retry.type='button';retry.onclick=()=>void draw(entry,index);detail.append(retry);}return;}
+   if(!active())return;resultStatus.remove();
+   const events=(Array.isArray(response.matches)?response.matches:[]).slice().sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at));
+   const ids=new Set([response.competition?.id].filter(id=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(id||''))));
+   if(response.coverage==='unassociated')detail.append(schEl('p','eh-muted','This saved season has no verified competition association. Edit and import the season to link it.'));
+   if(response.truncated)detail.append(schEl('p','eh-muted','Showing Up to 500 Saved Matches.'));
+   if(!events.length){if(response.coverage!=='unassociated')detail.append(schEl('p','eh-muted','No Completed Matches Are Saved for This Competition. The season summary is still available.'));}
    else{
     detail.append(schEl('p','eh-muted',events.length+' Imported Match'+(events.length===1?'':'es')+(total!=null&&events.length!==total?' · Count Differs From Saved Summary':'')));
     const wrap=schEl('div','table-wrap'),table=document.createElement('table'),head=document.createElement('thead'),header=document.createElement('tr'),body=document.createElement('tbody');
@@ -1245,7 +1253,7 @@ async function renderFaceitPastSeasons(){
    }
    for(const id of ids){const link=schEl('a','eh-btn tiny','View FACEIT Competition');link.href='https://www.faceit.com/en/championship/'+encodeURIComponent(id);link.target='_blank';link.rel='noopener noreferrer';detail.append(link);}
   }
-  items.forEach((entry,index)=>{const button=schEl('button','eh-btn eh-faceit-history-choice','');button.type='button';button.append(schEl('strong','','S'+entry.season+' · '+entry.region+' '+entry.division),schEl('small','eh-muted',entry.team_name||team.name));button.onclick=()=>draw(entry,index);nav.append(button);buttons.push(button);});draw(items[0],0);
+  items.forEach((entry,index)=>{const button=schEl('button','eh-btn eh-faceit-history-choice','');button.type='button';button.append(schEl('strong','','S'+entry.season+' · '+entry.region+' '+entry.division),schEl('small','eh-muted',entry.team_name||team.name));button.onclick=()=>void draw(entry,index);nav.append(button);buttons.push(button);});void draw(items[0],0);
  }catch(e){if(current())status.textContent='Saved FACEIT Seasons Unavailable: '+e.message;}
 }
 function faceitHistorySettings(box,team){
