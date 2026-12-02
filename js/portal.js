@@ -1089,7 +1089,7 @@ function renderFaceitPlayerLinks(box,team){
    select.value=p.user_id||p.suggested_user_id||'';save.type='button';save.onclick=()=>void load('PUT',{playerId:p.player_id,userId:select.value||null});
    refresh.type='button';refresh.onclick=()=>void load('POST',{playerId:p.player_id});levelCell.append(faceitAccountDetails(p.account,{showIdentity:false}),refresh);memberCell.append(select);action.append(save);row.append(schEl('td','',nickname),levelCell,schEl('td','eh-muted',p.source||'Saved player'),memberCell,state,action);body.append(row);
   }
-  table.append(body);wrap.append(table);list.append(wrap,schEl('p','eh-muted','Suggestions use a player's self-declared profile or exact username. Confirm the identity before saving. No automatic links are created. '+(data.coverage||'')));
+  table.append(body);wrap.append(table);list.append(wrap,schEl('p','eh-muted',"Suggestions use a player’s self-declared profile or exact username. Confirm the identity before saving. No automatic links are created. "+(data.coverage||'')));
  }
  async function load(method='GET',payload){
   if(busy||!current())return;busy=true;status.textContent=method==='PUT'?'Saving player link…':'Loading saved FACEIT players…';
