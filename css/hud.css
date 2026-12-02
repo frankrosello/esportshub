@@ -1961,3 +1961,6 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 .eh-faceit-suggested>button{justify-self:start}
 .eh-faceit-picker [hidden]{display:none!important}
 @media(max-width:600px){.eh-faceit-picker{padding:12px!important}.eh-faceit-search input{font-size:16px!important}.eh-faceit-search button,.eh-faceit-result button{min-height:44px}.eh-faceit-result{grid-template-columns:minmax(0,1fr);gap:8px}.eh-faceit-result button{width:100%}.eh-faceit-suggested>button{width:100%}}
+
+/* Keep the initial FACEIT form focused on team selection. */
+.eh-faceit-form [hidden]{display:none!important}.eh-faceit-form [role=status]:empty,.eh-faceit-picker>p:empty{display:none}.eh-faceit-advanced{min-width:0;padding:12px!important}.eh-faceit-advanced>summary{cursor:pointer;font-weight:600;color:var(--hud-highlight)}.eh-faceit-advanced[open]>summary{margin-bottom:12px}.eh-faceit-advanced[open]>:not(summary){margin-top:10px}.eh-faceit-picker details[open]>:not(summary){margin-top:10px}
