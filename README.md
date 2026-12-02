@@ -8,20 +8,40 @@
 <p align="center"><strong>One place for your roster, schedule, and team preparation.</strong></p>
 
 <p align="center">
-  <a href="https://frankrosello.github.io/esportshub/">Open EsportsHub</a> ·
+  <a href="https://www.esportshub.tech/">Open EsportsHub</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#features">Features</a> ·
   <a href="#roles-and-access">Roles & Access</a> ·
+  <a href="#competition-integrations">Integrations</a> ·
   <a href="#deployment">Deployment</a>
 </p>
+
+<p align="center">
+  <a href="https://www.esportshub.tech/"><img alt="Live application" src="https://img.shields.io/badge/EsportsHub-live-7856c8"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Frontend: JavaScript" src="https://img.shields.io/badge/frontend-JavaScript-F7DF1E?logo=javascript&logoColor=black">
+  <img alt="Backend: Cloudflare Workers" src="https://img.shields.io/badge/API-Cloudflare%20Workers-F38020?logo=cloudflare&logoColor=white">
+</p>
+
+## Overview
 
 EsportsHub is a web-based management platform for esports teams and organizations. Players can check their next match, respond to events, share availability, and review team notes. Captains, coaches, and managers can coordinate lineups, attendance, resources, and match preparation. Guests get a separate, limited view of the teams they follow.
 
 The interface uses Bai Jamjuree, compact HUD frames, themed controls, and responsive layouts. Cyber combines black surfaces with lavender, purple, and blue; additional light, neutral, and game-inspired presets are available.
 
+## Getting Started
+
+Visit [esportshub.tech](https://www.esportshub.tech/), sign in, and complete the first-time setup. Follow a team as a guest or redeem an invitation to join a competitive roster. Team following does not grant membership or staff permissions.
+
+| For players | For team staff | For organizations |
+|---|---|---|
+| Check schedules and RSVPs | Coordinate lineups and attendance | Manage games, teams and assignments |
+| Share availability and review reports | Plan practices and review results | Configure competition syncing |
+| Message teammates and manage profiles | Publish team news and preparation notes | Review authorized concerns and export records |
+
 ## Screenshots
 
-All screenshots below were retaken from the current local preview at **1440 × 1000**, with each page **scrolled completely to the top**. They use fictional accounts and sample events, not live member data. Controls depend on the viewer’s assigned roles and configured backend services.
+These repository screenshots show a sample-data preview at 1440 × 1000, not live member data. They may not include newer features. Controls depend on assigned roles and configured backend services.
 
 ### Dashboard
 
@@ -95,7 +115,7 @@ A searchable directory, separate member and guest lists, scoped assignments, and
 <details>
 <summary><strong>Organization</strong></summary>
 
-Games and teams, game-filtered Up/Down ordering, creation and deletion controls, recoverable deleted items, and a separate NECC Sync tab.
+Games and teams, game-filtered Up/Down ordering, creation and deletion controls, recoverable deleted items, and access to competition synchronization and administrative tools.
 
 ![Organization games and teams management](docs/images/organization.png)
 
@@ -170,7 +190,15 @@ A banner and avatar header, profile tabs, identity fields, presence preferences,
 - Use the notification popover for unread items, event actions, Mark All as Read, and preferences. Reminders are in-site; they are not closed-browser push notifications.
 - Choose Cyber, Black / Dark Grey, White, System, or game-inspired themes. The logo’s Hub color follows the theme highlight.
 
-### Workshop and NECC Tools
+### Messaging and Administrative Tools
+
+- Open direct conversations, search contacts, review message history, and manage conversation preferences.
+- View unread counts, presence, and read receipts where available.
+- Use GIF attachments or configured GIF search; availability depends on backend configuration.
+- Retry queued messages when connectivity returns. Browser-local queues are not a substitute for server-confirmed delivery.
+- Administrators can export selected records to a locally generated PDF through Organization → Data Export, with a compatible Worker. Exports may contain private information; they are not restorable database backups.
+
+### Workshop and Competition Tools
 
 - Analyze supported Overwatch Workshop Inspector text logs locally in a Web Worker, with a 20 MB import limit.
 - Review map/team information, hero usage, final blows, deaths, eliminations, damage, healing, and ultimates where present in the log.
@@ -178,6 +206,31 @@ A banner and avatar header, profile tabs, identity fields, presence preferences,
 - This is EsportsHub’s basic built-in analyzer, not the hosted Parsertime service or its full skill-rating system.
 - Configure NECC / LeagueOS calendar syncing and supported match-result retrieval through the backend.
 - Preserve saved results when NECC data cannot be verified or is unavailable. League check-ins remain on NECC.
+
+## Competition Integrations
+
+Competition syncing is optional and configured per team. Imported events appear in the existing schedule and results interface.
+
+| Integration | Configuration | Information |
+|---|---|---|
+| NECC / LeagueOS | Team or calendar URL; optional playoff calendar | Match schedule, supported results and match links |
+| FACEIT | FACEIT team ID, competition ID and competition type | Linked-team dashboard, roster where available, upcoming matches and imported results |
+
+### FACEIT setup
+
+The FACEIT frontend is included on `main`, but requires the separately deployed FACEIT-enabled Worker. The integration is designed around the [FACEIT Data API](https://developers.faceit.com/), not scraping.
+
+1. Configure a server-side FACEIT API key as an encrypted Worker secret. Use the binding name expected by your deployed Worker; never put the key in frontend JavaScript.
+2. Open **Match Sync** as an authorized manager and select a team.
+3. Choose **Add competition integration** and enter the FACEIT team ID and competition ID. Select Championship or Tournament as appropriate.
+4. Select **Link FACEIT team**, then **Sync FACEIT matches**.
+5. Check the dashboard and schedule against the original competition. Verify the opponent, timestamp and score before relying on imported data.
+
+The FACEIT dashboard is hidden for unlinked teams. Managers retain an opt-in control in Match Sync. Unlinking disables the connection without deleting previously imported events. Automatic syncing requires a compatible Worker and its scheduled trigger. Live API and end-to-end integration validation are not established by this repository alone.
+
+### NECC setup
+
+Use Match Sync to configure the LeagueOS calendar or team link, optionally add a separate playoff calendar, then import the schedule. Result and playoff-label verification may require separately configured Cloudflare Browser Rendering. Scheduled synchronization requires the Worker cron trigger. League check-in remains on NECC.
 
 ## Roles and Access
 
@@ -187,7 +240,7 @@ Access is scoped to the account’s assigned teams and games. **View As Role** s
 |---|---|
 | **Administrator** | Organization-wide games, teams, member assignments, invitations, and administrative review. |
 | **Game Manager** | Assigned games and their teams, shared map pools, and authorized private-concern review. |
-| **Team Manager** | Assigned team operations, events, lineups, attendance, reports, and NECC syncing. |
+| **Team Manager** | Assigned team operations, events, lineups, attendance, reports, and scoped team operations; competition sync permissions depend on the assigned management role. |
 | **Captain** | Assigned team preparation, events, lineups, attendance, and reports. |
 | **Coach** | Assigned team events, reports, lineups, attendance, and coaching coordination. |
 | **Player** | Assigned team tools, event creation, availability, RSVPs, reports, personal concerns, and permitted guest invitations. Player navigation shows Invite Guests instead of Members. |
@@ -207,7 +260,34 @@ Access is scoped to the account’s assigned teams and games. **View As Role** s
 | Frontend hosting | GitHub Pages |
 | Images | Existing Worker/database upload routes; no separate storage bucket required |
 | Workshop processing | Browser Web Worker |
-| Match integration | NECC / LeagueOS calendar and configured result syncing |
+| Match integration | NECC / LeagueOS and optional FACEIT Data API v4 (requires compatible Worker) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["EsportsHub browser app"] --> Clerk["Clerk authentication"]
+    Browser -->|"Authenticated API requests"| Worker["Cloudflare Worker"]
+    Worker --> Database["Turso / libSQL"]
+    Worker --> NECC["NECC / LeagueOS"]
+    Worker --> FACEIT["FACEIT Data API"]
+    Browser --> Analyzer["Local Workshop Web Worker"]
+```
+
+The frontend is static. Authentication, authorization, persistence and competition API credentials belong to the backend. Workshop processing runs in the browser.
+
+| Path | Purpose |
+|---|---|
+| `index.html`, `signin.html`, `onboarding.html` | Application entry, sign-in and onboarding |
+| `js/portal.js` | Application state, team workflows and API requests |
+| `js/hud.js`, `js/sidebar.js`, `css/` | HUD, navigation and styling |
+| `js/messenger.js` | Direct messaging |
+| `js/workshop.js` | Local Workshop analysis |
+| `js/admin-export.js`, `js/vendor/` | Administrative PDF generation |
+| `assets/` | Fonts, logos, maps and other static assets |
+| `docs/` | Feature notes, screenshots and third-party licenses |
+
+The Worker source and production secrets are managed separately and are not included in this frontend repository.
 
 ## Local Development
 
@@ -219,23 +299,34 @@ python3 -m http.server 8000
 
 Open `http://localhost:8000/`. Authentication and team data still require a configured Clerk instance, Worker API, and permitted frontend origin. Serving these files alone does not create a demo backend. The sample-data fixture used for screenshots is excluded from the deployment package.
 
-The shipped frontend uses inline icons and needs no runtime icon library. To run the existing dashboard regression tests:
+The shipped frontend uses inline icons and needs no runtime icon library. For a basic syntax check of the application scripts (Node.js required):
 
 ```sh
-node --test tests/hud-dashboard.test.cjs
+node --check js/portal.js
+node --check js/messenger.js
 ```
+
+The current repository does not include a dashboard regression test suite. Before publishing changes, verify desktop and mobile navigation, sign-in, role-scoped access, team switching, and the relevant feature against a test backend.
 
 ## Deployment
 
 1. Publish the frontend with `index.html`, `css/`, `js/`, and `assets/` preserved. Include `js/workshop.js` and all map/logo assets.
-2. Configure and deploy the Cloudflare Worker separately, with its database connection, Clerk verification settings, permitted frontend origin, and any required NECC services. The frontend repository/update ZIP does not replace that backend deployment.
+2. Configure and deploy the Cloudflare Worker separately, with its database connection, Clerk verification settings, permitted frontend origin, and any required NECC or FACEIT services. Deploying GitHub Pages does not deploy the Worker.
 3. Keep Worker secrets and database credentials in deployment secrets, outside browser code and Git history.
 4. Configure Clerk for the production origin and supported sign-in redirects.
 5. Test sign-in, team access, an event response, profile changes, and staff controls using the appropriate roles after deployment.
 
 Image uploads use the existing Worker/database routes with a 4 MB limit. Videos are added by hosted link. No Supabase project or R2 bucket is required by this upload flow. Discord bot integration is not included.
 
-For the current frontend update and validation notes, see [HUD Update Notes](docs/HUD-UPDATE.md).
+### Security and Privacy
+
+Use least-privilege roles, enforce team and game authorization on the Worker, and keep credentials out of Git history. Do not include live member records, private conversations, or tokens in screenshots, issues, or public contributions. Frontend visibility rules are not a replacement for server-side authorization.
+
+## Documentation and Contributing
+
+See [HUD update notes](docs/HUD-UPDATE.md), [onboarding notes](docs/ONBOARDING-DEMO.md), and [administrative PDF export](docs/ADMIN-PDF-EXPORT.md).
+
+For changes, create a branch from `main`, keep commits focused, and open a pull request describing the behavior changed, testing performed, and any required backend deployment or configuration. Include redacted screenshots for UI changes where helpful.
 
 ## Author and License
 
