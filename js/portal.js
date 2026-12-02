@@ -141,7 +141,7 @@ document.addEventListener('focusin',event=>{const button=event.target.closest('[
 
 function listOptions(el,items,label){el.innerHTML=items.map(t=>`<option value="${escapeHtml(t.id)}">${escapeHtml(label(t))}</option>`).join('');}
 function selectedLabel(){return s.team?`${s.team.game_name} / ${s.team.name}`:'Select a team under Teams first';}
-function go(page,{fromHistory=false}={}){const screens=['dashboard','teams','schedule','availability','reports','concerns','invitations','members','settings','matchsync','analysis','messages'];if(!screens.includes(page))page='dashboard';if(guestOnly()&&!['dashboard','teams','invitations','settings','messages'].includes(page))page='dashboard';if(guestTeam(s.team)&&['reports','concerns','availability','analysis'].includes(page))page='teams';if(!s.me&&page!=='dashboard')page='dashboard';if(page==='members'&&guestOnly())page='invitations';if(page==='members'&&usesPlayerNavigation(s.me?.roles||[],activeViewRole))page='invitations';if(page==='invitations')configureGuestInvitations();if(page==='availability'&&s.currentPage!=='availability'){storeAvailabilityDraft();s.avEditing=false;renderTeamAvailability();}if(page==='matchsync'&&!canViewOrganization())page='dashboard';if(page==='matchsync'&&!$('matchSyncContent').childElementCount)renderMatchSyncPage();document.querySelectorAll('[data-panel]').forEach(x=>x.classList.toggle('hidden',x.dataset.panel!==page));document.querySelectorAll('[data-screen]').forEach(x=>x.classList.toggle('active',x.dataset.screen===page));$('breadcrumbCurrent').textContent=({dashboard:'Dashboard',teams:'Teams',schedule:'Schedule',availability:'Availability',reports:'Notes',concerns:'Team Concerns',invitations:'Invitations',members:'Members',settings:'Settings',matchsync:'Organization',analysis:'Workshop Analysis',messages:'Messages'})[page];document.querySelectorAll('.eh-selected').forEach(x=>x.textContent=selectedLabel());const destination=new URL(routes.home());destination.search=new URL(location.href).search;destination.searchParams.delete('auth');destination.hash=page;if(destination.href!==location.href){const state={...(history.state||{}),ehPage:page};if(fromHistory||!s.currentPage)history.replaceState(state,'',destination.href);else history.pushState(state,'',destination.href);}if(page==='reports'||page==='concerns')syncLibraryHeading(page,page==='reports'?s.noteCategory:s.concernFilter);updateTabTitle(page);setMobileNav(false);if(s.currentPage!==page){window.scrollTo({top:0,left:0,behavior:'instant'});document.querySelector('.eh-main')?.scrollTo({top:0,left:0});}s.currentPage=page;if(page==='concerns')void markVisibleConcern();paintConcernUnread();if($('accountModeration'))$('accountModeration').hidden=!admin();document.dispatchEvent(new CustomEvent('eh-page-changed',{detail:{page}}));}
+function go(page,{fromHistory=false}={}){const screens=['dashboard','teams','schedule','availability','reports','concerns','invitations','members','settings','matchsync','analysis','messages'];if(!screens.includes(page))page='dashboard';if(guestOnly()&&!['dashboard','teams','invitations','settings','messages'].includes(page))page='dashboard';if(guestTeam(s.team)&&['reports','concerns','availability','analysis'].includes(page))page='teams';if(!s.me&&page!=='dashboard')page='dashboard';if(page==='members'&&guestOnly())page='invitations';if(page==='members'&&usesPlayerNavigation(s.me?.roles||[],activeViewRole))page='invitations';if(page==='invitations')configureGuestInvitations();if(page==='availability'&&s.currentPage!=='availability'){storeAvailabilityDraft();s.avEditing=false;renderTeamAvailability();}if(page==='matchsync'&&!canViewOrganization())page='dashboard';if(page==='matchsync'&&document.querySelector('[data-org-tab="sync"]')?.getAttribute('aria-selected')==='true')renderMatchSyncPage();document.querySelectorAll('[data-panel]').forEach(x=>x.classList.toggle('hidden',x.dataset.panel!==page));document.querySelectorAll('[data-screen]').forEach(x=>x.classList.toggle('active',x.dataset.screen===page));$('breadcrumbCurrent').textContent=({dashboard:'Dashboard',teams:'Teams',schedule:'Schedule',availability:'Availability',reports:'Notes',concerns:'Team Concerns',invitations:'Invitations',members:'Members',settings:'Settings',matchsync:'Organization',analysis:'Workshop Analysis',messages:'Messages'})[page];document.querySelectorAll('.eh-selected').forEach(x=>x.textContent=selectedLabel());const destination=new URL(routes.home());destination.search=new URL(location.href).search;destination.searchParams.delete('auth');destination.hash=page;if(destination.href!==location.href){const state={...(history.state||{}),ehPage:page};if(fromHistory||!s.currentPage)history.replaceState(state,'',destination.href);else history.pushState(state,'',destination.href);}if(page==='reports'||page==='concerns')syncLibraryHeading(page,page==='reports'?s.noteCategory:s.concernFilter);updateTabTitle(page);setMobileNav(false);if(s.currentPage!==page){window.scrollTo({top:0,left:0,behavior:'instant'});document.querySelector('.eh-main')?.scrollTo({top:0,left:0});}s.currentPage=page;if(page==='concerns')void markVisibleConcern();paintConcernUnread();if($('accountModeration'))$('accountModeration').hidden=!admin();document.dispatchEvent(new CustomEvent('eh-page-changed',{detail:{page}}));}
 // Substitutes use the same team tools as players; lineup status never grants staff access.
 function normalizeTeamRole(m){if(m.role==='team_manager')return {...m,role:'game_manager',team_id:null,team_name:null};return ['sub','substitute'].includes(m.role)?{...m,role:'player',roster_status:'sub'}:m;}
 let historyRestoreQueued=false;
@@ -868,7 +868,7 @@ showAvailabilityPeriod(36);
 
 function renderNeccSettings(box,team=s.team){
  if(!team||!canSyncTeam(team))return;
- const teamId=team.id,section=schEl('section','eh-necc-settings'),heading=schEl('h3','','NECC Match Sync');section.append(heading);
+ const teamId=team.id,section=schEl('section','eh-necc-settings'),heading=schEl('h3','','NECC Settings');section.append(heading);
  const form=document.createElement('form'),label=document.createElement('label');label.textContent='NECC team or calendar link';
  const input=document.createElement('input');input.type='url';input.required=true;input.placeholder='https://necc.v1.leagueos.gg/league/teams/…';label.append(input);
  const playoffLabel=document.createElement('label');playoffLabel.textContent='Separate playoff calendar (optional)';const playoffInput=document.createElement('input');playoffInput.type='url';playoffInput.placeholder='https://api.leagueos.gg/league/ics/…/matches.ics';playoffLabel.append(playoffInput,schEl('small','eh-muted','Only needed if LeagueOS publishes playoffs separately. Use the same NECC team’s calendar link.'));
@@ -1027,7 +1027,7 @@ function renderNeccSyncAll(box,teams){
 }
 
 function faceitSettings(box,team){
- const path='/teams/'+encodeURIComponent(team.id)+'/faceit',section=schEl('section','eh-necc-settings'),toggle=schEl('button','eh-btn tiny','Add competition integration'),content=schEl('div','');
+ const path='/teams/'+encodeURIComponent(team.id)+'/faceit',section=schEl('section','eh-necc-settings'),toggle=schEl('button','eh-btn tiny','Link FACEIT team'),content=schEl('div','');
  toggle.type='button';toggle.hidden=true;section.append(toggle,content);box.append(section);
  let config=null,busy=false;
  function draw(){
@@ -1036,7 +1036,7 @@ function faceitSettings(box,team){
   function field(name,value){const l=schEl('label','',name),i=document.createElement('input');i.required=true;i.maxLength=100;i.value=value||'';l.append(i);form.append(l);return i;}
   const teamId=field('FACEIT team ID',config?.faceit_id),competition=field('Competition ID',config?.competition_id),label=schEl('label','','Competition type'),kind=document.createElement('select');
   for(const [v,n] of [['championships','Championship'],['tournaments','Tournament']]){const o=schEl('option','',n);o.value=v;kind.append(o);}kind.value=config?.competition_type||'championships';label.append(kind);form.append(label);
-  const save=schEl('button','eh-btn tiny',config?'Update FACEIT link':'Link FACEIT team');save.type='submit';form.append(save);content.append(schEl('h3','','FACEIT Match Sync'),form,status);
+  const save=schEl('button','eh-btn tiny',config?'Update FACEIT link':'Link FACEIT team');save.type='submit';form.append(save);content.append(schEl('h3','','FACEIT Settings'),form,status);
   status.textContent=config?'Linked: '+config.team_name+' · Last synced: '+(config.last_synced?fmt(config.last_synced):'Never')+(config.last_error?' · '+config.last_error:''):'Enter the team and competition IDs.';
   async function run(fn){if(busy)return;busy=true;for(const b of content.querySelectorAll('button,input,select'))b.disabled=true;try{await fn();}catch(e){status.textContent=e.message;}finally{busy=false;for(const b of content.querySelectorAll('button,input,select'))b.disabled=false;}}
   form.onsubmit=e=>{e.preventDefault();void run(async()=>{await api(path,'PUT',{teamId:teamId.value.trim(),competitionId:competition.value.trim(),competitionType:kind.value});config=await api(path);draw();});};
@@ -1046,7 +1046,8 @@ function faceitSettings(box,team){
   }
  }
  toggle.onclick=draw;
- void api(path).then(data=>{if(!section.isConnected)return;config=data;if(config)draw();else toggle.hidden=false;}).catch(()=>section.remove());
+ const loading=schEl('p','eh-muted','Loading FACEIT settings…');section.append(loading);
+ void api(path).then(data=>{if(!section.isConnected)return;loading.remove();config=data;if(config)draw();else{toggle.hidden=false;}}).catch(error=>{if(section.isConnected)loading.textContent='FACEIT settings unavailable: '+error.message;});
 }
 function faceitDashboard(team){
  document.getElementById('faceitDashboard')?.remove();if(!team)return;const anchor=$('dashSummary');if(!anchor)return;
@@ -1065,15 +1066,38 @@ function faceitDashboard(team){
 }
 
 function renderMatchSyncPage(){
- const box=$('matchSyncContent');if(!box)return;box.replaceChildren();
+ const box=$('matchSyncContent');if(!box)return;
+ const oldTeam=box.querySelector('#syncTeamSelect')?.value||s.syncTeamId;
+ const oldProvider=s.syncProvider==='faceit'?'faceit':'necc';
+ box.replaceChildren();
  const teams=(s.teams||[]).filter(canSyncTeam);if(!canViewMatchSync())return;
+ box.append(schEl('h2','','Match Sync'),schEl('p','eh-muted','Manage competition connections independently for each team.'));
  if(!teams.length){box.append(schEl('p','eh-muted','Create or assign a team before configuring match sync.'));return;}
- renderNeccSyncAll(box,teams);
- const select=document.createElement('select');select.id='syncTeamSelect';const label=document.createElement('label');label.htmlFor=select.id;label.textContent='Team';
- const current=teams.find(t=>t.id===s.team?.id)||teams[0];
- for(const team of teams){const option=document.createElement('option');option.value=team.id;option.textContent=`${team.name} · ${team.game_name}`;select.append(option);}select.value=current.id;
- const settings=document.createElement('div');if(admin())renderNeccUniversity(box,teams,()=>{settings.replaceChildren();const team=teams.find(t=>t.id===select.value);if(team){renderNeccSettings(settings,team);faceitSettings(settings,team);}});box.append(label,select,settings);renderNeccSettings(settings,current);faceitSettings(settings,current);
- select.onchange=()=>{settings.replaceChildren();const team=teams.find(t=>t.id===select.value);if(team){renderNeccSettings(settings,team);faceitSettings(settings,team);}};attachTeamGameFilter(select,teams);
+ const select=document.createElement('select');select.id='syncTeamSelect';
+ const label=schEl('label','','Team');label.htmlFor=select.id;
+ const current=teams.find(t=>String(t.id)===String(oldTeam))||teams.find(t=>t.id===s.team?.id)||teams[0];
+ for(const team of teams){const option=schEl('option','',team.name+' · '+team.game_name);option.value=team.id;select.append(option);}select.value=current.id;
+ const tabs=schEl('div','eh-management-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Match sync providers');
+ const settings=schEl('div','');settings.id='syncProviderPanel';settings.setAttribute('role','tabpanel');
+ const buttons=[];
+ for(const [provider,name] of [['necc','NECC'],['faceit','FACEIT']]){
+  const button=schEl('button','',name);button.type='button';button.id='sync-provider-'+provider;button.setAttribute('role','tab');button.setAttribute('aria-controls',settings.id);button.dataset.provider=provider;
+  button.onclick=()=>{s.syncProvider=provider;draw();};buttons.push(button);tabs.append(button);
+ }
+ function draw(){
+  const provider=s.syncProvider==='faceit'?'faceit':'necc',team=teams.find(t=>String(t.id)===select.value);
+  s.syncTeamId=select.value;
+  for(const button of buttons){const active=button.dataset.provider===provider;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;}
+  settings.setAttribute('aria-labelledby','sync-provider-'+provider);settings.replaceChildren();
+  if(!team)return;
+  if(provider==='faceit'){faceitSettings(settings,team);return;}
+  renderNeccSettings(settings,team);
+  renderNeccSyncAll(settings,teams);
+  if(admin())renderNeccUniversity(settings,teams,()=>{if(settings.isConnected&&s.syncProvider!=='faceit')draw();});
+ }
+ tabs.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const current=buttons.findIndex(b=>b.getAttribute('aria-selected')==='true'),next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(current+1)%buttons.length;buttons[next].click();buttons[next].focus();});
+ s.syncProvider=oldProvider;
+ box.append(label,select,tabs,settings);select.onchange=draw;attachTeamGameFilter(select,teams);draw();
 }
 
 $('dashboardTeamSelect').addEventListener('change',async e=>{const select=e.target;if(s.roleSwitching)return;const old=s.team?.id||'',team=(s.teams||[]).find(t=>t.id===select.value);if(!team)return;select.disabled=true;try{await selectTeam(team);go('dashboard');}catch(error){select.value=old;notify(error.message,true);}finally{select.disabled=!(s.teams||[]).length;}});
@@ -1725,7 +1749,7 @@ function setupAdminExport(){
 }
 setupAdminExport();
 
-for(const button of document.querySelectorAll('[data-org-tab]'))button.onclick=()=>{document.querySelectorAll('[data-org-tab]').forEach(b=>b.setAttribute('aria-selected',String(b===button)));document.querySelectorAll('[data-org-panel]').forEach(p=>p.hidden=p.dataset.orgPanel!==button.dataset.orgTab);if(button.dataset.orgTab==='sync'&&!$('matchSyncContent').childElementCount)renderMatchSyncPage();};
+for(const button of document.querySelectorAll('[data-org-tab]'))button.onclick=()=>{document.querySelectorAll('[data-org-tab]').forEach(b=>b.setAttribute('aria-selected',String(b===button)));document.querySelectorAll('[data-org-panel]').forEach(p=>p.hidden=p.dataset.orgPanel!==button.dataset.orgTab);if(button.dataset.orgTab==='sync')renderMatchSyncPage();};
 function readProfileConnections(strict=false){const lines=$('pfConnections').value.split('\n').filter(x=>x.trim());if(lines.length>8&&strict)throw Error('Use up to eight connections');return lines.slice(0,8).flatMap(line=>{const split=line.indexOf('|');if(split<1){if(strict)throw Error('Connections use Service | HTTPS URL');return [];}const service=line.slice(0,split).trim(),url=line.slice(split+1).trim();if(service.length>32||!validDocumentUrl(url)||url.startsWith('attachment:')){if(strict)throw Error('Use a service name and a valid HTTPS connection URL');return [];}return [{service,url}];});}
 let profileGifUrls=new Map();
 async function displayBioGif(target,uid){const scope=profileScope(),generation=profileCacheGeneration,key=scope+'|'+uid;target.dataset.gifUser=uid;target.replaceChildren();try{let entry=profileGifUrls.get(key);if(entry?.expires<Date.now()){if(entry.url)URL.revokeObjectURL(entry.url);profileGifUrls.delete(key);entry=null;}if(!entry){entry={pending:null,url:null,expires:Date.now()+600000};entry.pending=mediaFetch('/bio-gif/'+encodeURIComponent(uid)).then(r=>r.blob()).then(blob=>{if(generation!==profileCacheGeneration)throw Error('Profile context changed');entry.url=URL.createObjectURL(blob);return entry.url;});profileGifUrls.set(key,entry);while(profileGifUrls.size>20){const oldest=profileGifUrls.keys().next().value,old=profileGifUrls.get(oldest);if(old.url)URL.revokeObjectURL(old.url);profileGifUrls.delete(oldest);}}const src=entry.url||await entry.pending;if(scope!==profileScope()||!target.isConnected||target.dataset.gifUser!==uid)return;const image=document.createElement('img');image.src=src;image.alt='Profile About Me GIF';image.className='eh-bio-gif';target.append(image);}catch{if(scope===profileScope()&&target.dataset.gifUser===uid)target.textContent='Profile GIF is unavailable.';profileGifUrls.delete(key);}}
@@ -1785,7 +1809,7 @@ function renderRoleDashboard(d){const tier=dashboardTier(),guest=tier==='guest',
  add('Your Match Preparation','Review your RSVP, event lineup, attendance, and warmup details.','schedule');
  add('Your Availability',d.schedules.has(String(s.me?.user.id))?'Your weekly schedule is submitted. Keep it up to date.':'Submit your weekly availability so your team can plan.','availability');
  if(staff){add('Team Coordination',d.missing.length+' players have not submitted availability. Review RSVPs, confirm lineups, and track attendance.','schedule');add(tier==='coach'?'Coaching & VOD Review':'Team Notes','Review scrim notes and publish next steps for the team.','reports');}
- if(['captain','team_manager','game_manager','admin'].includes(tier)){add('Roster & Invitations','Review starter/substitute assignments and invite team members.','members');if(canViewOrganization())add('Match Sync & Organization','Manage NECC syncing for the teams you oversee.','matchsync');}
+ if(['captain','team_manager','game_manager','admin'].includes(tier)){add('Roster & Invitations','Review starter/substitute assignments and invite team members.','members');if(canViewOrganization())add('Match Sync & Organization','Manage NECC and FACEIT syncing for the teams you oversee.','matchsync');}
  if(['game_manager','admin'].includes(tier))add('Private Concern Review','Review and reply to team concerns for your assigned games.','concerns');
  if(tier==='admin')add('Organization Oversight',(s.teams||[]).length+' accessible teams across '+(s.games||[]).length+' games. Manage roles, assignments, and invitations.','members');
  const actions=$('dashActions');if(!staff){actions.replaceChildren();if(!d.schedules.has(String(s.me?.user.id)))actions.append(schEl('p','','Submit your weekly availability.'));actions.append(schEl('p','','Review the next event and submit your RSVP.'));}
