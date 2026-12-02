@@ -195,6 +195,10 @@ Access is scoped to the account’s assigned teams and games. **View As Role** s
 
 **Substitute** is a player lineup designation. It does not confer staff or administrative permissions. Captains, coaches, and team managers do not automatically receive access to other players’ private concerns.
 
+### Administrative Data Export
+
+Administrators can use **Organization → Data Export** with a compatible Worker. The responsive record selector supports search, selection counts, bulk selection, paper and theme preferences, and export progress. PDFs are generated locally and can contain private records; they are not restorable database backups.
+
 ## Technology
 
 | Layer | Technology |
