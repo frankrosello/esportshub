@@ -115,7 +115,7 @@ A searchable directory, separate member and guest lists, scoped assignments, and
 <details>
 <summary><strong>Organization</strong></summary>
 
-Games and teams, game-filtered Up/Down ordering, creation and deletion controls, recoverable deleted items, and access to competition synchronization and administrative tools.
+Games and teams, game-filtered Up/Down ordering, creation and deletion controls, recoverable deleted items, and a unified Match Sync tab with separate NECC and FACEIT provider settings, plus administrative tools.
 
 ![Organization games and teams management](docs/images/organization.png)
 
@@ -209,7 +209,7 @@ A banner and avatar header, profile tabs, identity fields, presence preferences,
 
 ## Competition Integrations
 
-Competition syncing is optional and configured per team. Imported events appear in the existing schedule and results interface.
+Competition syncing is optional and configured per team under **Organization → Match Sync**. Select a team using the shared, game-filtered selector, then switch between the **NECC** and **FACEIT** tabs. The selected team is retained when switching providers, and each provider has independent settings. Imported events appear in the existing schedule and results interface.
 
 | Integration | Configuration | Information |
 |---|---|---|
@@ -221,16 +221,16 @@ Competition syncing is optional and configured per team. Imported events appear 
 The FACEIT frontend is included on `main`, but requires the separately deployed FACEIT-enabled Worker. The integration is designed around the [FACEIT Data API](https://developers.faceit.com/), not scraping.
 
 1. Configure a server-side FACEIT API key as an encrypted Worker secret. Use the binding name expected by your deployed Worker; never put the key in frontend JavaScript.
-2. Open **Match Sync** as an authorized manager and select a team.
-3. Choose **Add competition integration** and enter the FACEIT team ID and competition ID. Select Championship or Tournament as appropriate.
+2. Open **Organization → Match Sync** as an authorized manager, select a team, and open the **FACEIT** tab.
+3. Choose **Link FACEIT team** to open the configuration form, then enter the FACEIT team ID and competition ID. Select Championship or Tournament as appropriate.
 4. Select **Link FACEIT team**, then **Sync FACEIT matches**.
 5. Check the dashboard and schedule against the original competition. Verify the opponent, timestamp and score before relying on imported data.
 
-The FACEIT dashboard is hidden for unlinked teams. Managers retain an opt-in control in Match Sync. Unlinking disables the connection without deleting previously imported events. Automatic syncing requires a compatible Worker and its scheduled trigger. Live API and end-to-end integration validation are not established by this repository alone.
+The FACEIT dashboard is hidden for unlinked teams. Authorized managers can configure unlinked teams from the FACEIT tab in Organization → Match Sync. If the settings cannot load, the tab displays an error rather than disappearing. Unlinking disables the connection without deleting previously imported events. Automatic syncing requires a compatible Worker and its scheduled trigger. Live API and end-to-end integration validation are not established by this repository alone.
 
 ### NECC setup
 
-Use Match Sync to configure the LeagueOS calendar or team link, optionally add a separate playoff calendar, then import the schedule. Result and playoff-label verification may require separately configured Cloudflare Browser Rendering. Scheduled synchronization requires the Worker cron trigger. League check-in remains on NECC.
+Open **Organization → Match Sync → NECC**, select a team, configure the LeagueOS calendar or team link, optionally add a separate playoff calendar, then import the schedule. NECC bulk synchronization and administrator-only university discovery remain in the NECC tab. Result and playoff-label verification may require separately configured Cloudflare Browser Rendering. Scheduled synchronization requires the Worker cron trigger. League check-in remains on NECC.
 
 ## Roles and Access
 
