@@ -209,6 +209,8 @@ A banner and avatar header, profile tabs, identity fields, presence preferences,
 
 ## Competition Integrations
 
+FACEIT searches default to the selected team's supported game (for example, Overwatch 2 / `ow2`). Managers can change the game filter or choose All games. Competition results prioritize numbered seasons from highest to lowest, then start dates when available. Search is limited to the first 100 results returned by FACEIT; refine broad queries by league name. This feature requires the matching Worker update.
+
 Competition syncing is optional and configured per team under **Organization → Match Sync**. Select a team using the shared, game-filtered selector, then switch between the **NECC** and **FACEIT** tabs. The selected team is retained when switching providers, and each provider has independent settings. Imported events appear in the existing schedule and results interface.
 
 | Integration | Configuration | Information |
