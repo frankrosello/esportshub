@@ -254,6 +254,12 @@ Access is scoped to the account’s assigned teams and games. **View As Role** s
 
 Administrators can use **Organization → Data Export** with a compatible Worker. The responsive record selector supports search, selection counts, bulk selection, paper and theme preferences, and export progress. PDFs are generated locally and can contain private records; they are not restorable database backups.
 
+### AI Support Assistant
+
+Signed-in users can open **Help** from the bottom-right corner of the application. The assistant answers questions about navigation, scheduling, availability, rosters, reports, concerns, messaging, profiles, invitations, role permissions, NECC/FACEIT, Workshop Analysis and administrative exports. It uses Cloudflare Workers AI and a curated product guide; it does not read team records or execute administrative actions. Chats are held in browser memory and reset when the account or active role changes. Avoid including sensitive information in questions.
+
+Deployment requires the AI-enabled Worker and a Workers AI binding named `AI`. The authenticated `POST /support/chat` route validates message length and role order, applies per-user rate limiting, and uses the active role categories and page (not private records) as context. AI inference may incur Cloudflare usage charges. Configure production rate and spending limits before enabling broadly. See [Workers AI bindings](https://developers.cloudflare.com/workers-ai/configuration/bindings/).
+
 ## Technology
 
 | Layer | Technology |
