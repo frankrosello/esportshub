@@ -1083,6 +1083,10 @@ function faceitSettings(box,team){
   }
   const teamPicker=picker('FACEIT team',config?.faceit_id,config?.team_name,()=> 'teams'),teamId=teamPicker.id;
   form.append(label);
+  const leagueHelp=schEl('p','eh-muted','Regular Overwatch league seasons may not appear in the public championship or tournament search. Browse the official league history for current and future seasons; a league URL ID is not automatically a championship ID.');
+  const leagueLink=schEl('a','eh-btn tiny','Browse official Overwatch league seasons');leagueLink.href='https://www.faceit.com/en/ow/league/FACEIT%20League/88c7f7ec-4cb8-44d3-a5db-6e808639c232/history';leagueLink.target='_blank';leagueLink.rel='noopener noreferrer';
+  const leagueHelpBox=schEl('div','eh-item');leagueHelpBox.append(leagueHelp,leagueLink);form.append(leagueHelpBox);
+  function showLeagueHelp(){leagueHelpBox.hidden=gameFilter.value!=='ow2';}showLeagueHelp();gameFilter.addEventListener('change',showLeagueHelp);
   const competitionPicker=picker('Competition',config?.competition_id,'',()=>kind.value),competition=competitionPicker.id;
   kind.onchange=()=>competitionPicker.reset();
   gameFilter.onchange=()=>{teamPicker.reset();competitionPicker.reset();};
