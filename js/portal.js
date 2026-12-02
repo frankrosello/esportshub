@@ -1186,25 +1186,21 @@ function faceitSettings(box,team){
  const loading=schEl('p','eh-muted','Loading FACEIT settings…');section.append(loading);
  void api(path).then(data=>{if(!section.isConnected)return;loading.remove();config=data;if(config)draw();else{toggle.hidden=false;}}).catch(error=>{if(section.isConnected)loading.textContent='FACEIT settings unavailable: '+error.message;});
 }
+let faceitDashboardRequest=0;
 function faceitDashboard(team){
- document.getElementById('faceitHistoryDashboard')?.remove();document.getElementById('faceitDashboard')?.remove();if(!team)return;const anchor=$('dashSummary');if(!anchor)return;
- const panel=schEl('section','eh-panel eh-faceit-mini');panel.id='faceitDashboard';panel.hidden=true;anchor.after(panel);const scope=profileScope(),key='eh-faceit-widget:'+s.me?.user?.id;
- const head=schEl('header','eh-row eh-faceit-mini-head'),title=schEl('h3','','FACEIT'),move=schEl('button','eh-btn tiny','Move'),reset=schEl('button','eh-btn tiny','Reset'),body=schEl('div','eh-faceit-mini-body');move.type=reset.type='button';move.setAttribute('aria-label','Move FACEIT widget: drag or use arrow keys');reset.setAttribute('aria-label','Reset FACEIT widget position');head.append(title,move,reset);panel.append(head,body);
- function place(x,y){const bounds=panel.getBoundingClientRect();x=Math.max(8,Math.min(innerWidth-bounds.width-8,x));y=Math.max(8,Math.min(innerHeight-bounds.height-8,y));panel.style.left=x+'px';panel.style.top=y+'px';panel.style.right='auto';panel.style.bottom='auto';return {x,y};}
- function save(){const b=panel.getBoundingClientRect();try{localStorage.setItem(key,JSON.stringify({x:b.left,y:b.top}));}catch{}}
- function restore(){try{const p=JSON.parse(localStorage.getItem(key)||'null');if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))place(p.x,p.y);}catch{}}
- reset.onclick=()=>{for(const k of ['left','top','right','bottom'])panel.style.removeProperty(k);try{localStorage.removeItem(key);}catch{}};
- let drag=null;move.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const r=panel.getBoundingClientRect();drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};move.setPointerCapture(e.pointerId);move.focus();});move.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)place(e.clientX-drag.dx,e.clientY-drag.dy);});for(const type of ['pointerup','pointercancel','lostpointercapture'])move.addEventListener(type,e=>{if(drag?.id===e.pointerId){drag=null;save();}});move.addEventListener('keydown',e=>{const delta={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(!delta)return;e.preventDefault();const r=panel.getBoundingClientRect();place(r.left+delta[0],r.top+delta[1]);save();});
- if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(!panel.isConnected){observer.disconnect();return;}if(panel.hidden||!panel.style.left)return;const r=panel.getBoundingClientRect();place(r.left,r.top);});observer.observe(panel);}
+ const request=++faceitDashboardRequest;document.getElementById('faceitHistoryDashboard')?.remove();const grid=document.querySelector('.eh-dashboard-grid');if(!grid)return;
+ let panel=$('faceitDashboard');if(!team){if(panel){panel.hidden=true;panel.classList.add('hidden');}return;}
+ if(!panel){panel=schEl('article','eh-panel eh-overview-card eh-faceit-mini hidden');panel.id='faceitDashboard';panel.hidden=true;const head=schEl('header','eh-row eh-faceit-mini-head');head.append(schEl('h2','','FACEIT'));panel.append(head,schEl('div','eh-faceit-mini-body'));grid.append(panel);}
+ const body=panel.querySelector('.eh-faceit-mini-body'),scope=profileScope();panel.hidden=true;panel.classList.add('hidden');body.replaceChildren();
  void api('/teams/'+encodeURIComponent(team.id)+'/faceit').then(config=>{
-  if(!panel.isConnected||s.team?.id!==team.id||profileScope()!==scope)return;if(!config){panel.remove();return;}
+  if(request!==faceitDashboardRequest||!panel.isConnected||s.team?.id!==team.id||profileScope()!==scope)return;if(!config)return;
   const events=(s.events||[]).filter(e=>e.result_source==='faceit'||String(e.id||'').startsWith('faceit-')),sorted=events.filter(e=>e.team_score!=null&&e.opponent_score!=null).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)),live=sorted.find(e=>e.result_status==='in_progress'),last=sorted.find(e=>e.result_status==='final');
   const recent=sorted.filter(e=>e.result_status==='final'),season=recent.filter(e=>!config.league||String(e.starts_at||'').slice(0,10)>=config.league.start&&String(e.starts_at||'').slice(0,10)<=config.league.end),wins=season.filter(e=>e.team_score>e.opponent_score).length,losses=season.filter(e=>e.team_score<e.opponent_score).length,draws=season.filter(e=>e.team_score===e.opponent_score).length;
   body.append(schEl('p','eh-muted',config.league?faceitLeagueStatus(config.league):config.team_name),schEl('strong','eh-faceit-mini-record',wins+'–'+losses+(draws?'–'+draws:'')),schEl('small','eh-muted',config.league?'Regular season record':'Synced match record'));
   function result(label,event){if(!event)return;const row=schEl('div','eh-faceit-mini-result');row.append(schEl('small','eh-muted',label),schEl('strong','','vs '+(event.opponent||'Opponent')),schEl('span','',event.team_score+' – '+event.opponent_score+(event.result_status==='final'?(event.team_score>event.opponent_score?' · W':event.team_score<event.opponent_score?' · L':' · D') :'')));body.append(row);}
   result('Current match · last synced score',live);result('Last result',last);if(!live&&!last)body.append(schEl('p','eh-muted','No synced results yet.'));
-  const link=schEl('button','eh-btn tiny','View FACEIT Games');link.type='button';link.onclick=()=>{s.scheduleProvider='faceit';s.scheduleType='match';s.scheduleSearch='';go('schedule');renderSchedule();};if(!guestOnly())body.append(link);panel.hidden=false;restore();
- }).catch(()=>panel.remove());
+  const link=schEl('button','eh-btn tiny','View FACEIT Games');link.type='button';link.onclick=()=>{s.scheduleProvider='faceit';s.scheduleType='match';s.scheduleSearch='';go('schedule');renderSchedule();};if(!guestOnly())body.append(link);panel.hidden=false;panel.classList.remove('hidden');
+ }).catch(()=>{if(request===faceitDashboardRequest){panel.hidden=true;panel.classList.add('hidden');}});
 }
 
 function renderMatchSyncPage(){
