@@ -363,3 +363,8 @@ The support assistant has a fixed header and composer with stacked suggested que
 
 
 The support assistant reuses native messenger transcript, identity, composer, HUD buttons and navigation icons, with layout-only support CSS. FACEIT selection progressively reveals competition controls after team selection and hides secondary search options until needed. Discovery permits one in-flight request per picker and does not automatically retry upstream rate limits.
+
+
+### Preseason FACEIT registration
+
+Select a FACEIT team, then open **Already registered for a league?**. Enter season, region, division and regular-season dates, confirm existing registration, and save. The Overwatch S11 NA Open preset uses December 14, 2026–February 14, 2027. Status is calculated on page load using UTC calendar dates: Registered before start, Active during the regular season, Completed afterward. This is manager-confirmed participation, not API-verified registration. The Worker validates the FACEIT team identity and retains pending registration without requesting nonexistent championship matches. Once the real division championship appears, select it via competition discovery or match-room lookup, and save to enable synchronization; the backend checks matching game, season, region and division in the championship metadata. No automatic enrollment or automatic championship linking is claimed. Requires the league-registration Worker update; one competition per team remains supported.
