@@ -643,6 +643,8 @@ function schCalendar(box,evs){
   if(todays.length)todays.forEach(e=>view.append(schCard(e)));else view.append(schEl('p','eh-muted','No events this day.'));
   box.append(view);
 }
+function academicSeasonKey(value){const d=value instanceof Date?value:new Date(value);return Number.isFinite(d.getTime())?d.getUTCFullYear()+(d.getUTCMonth()<7?'-spring':'-fall'):'';}
+function academicSeasonLabel(key){return /^\d{4}-(spring|fall)$/.test(key)?(key.endsWith('-spring')?'Spring ':'Fall ')+key.slice(0,4):'Academic Season';}
 function matchProvider(e){if(e.result_source==='faceit'||String(e.id||'').startsWith('faceit-'))return 'faceit';if(e.necc_match_id||String(e.result_source||'').startsWith('necc'))return 'necc';return 'other';}
 function renderSchedule(){
   if(location.hash==='#schedule')updateTabTitle('schedule');
@@ -673,10 +675,10 @@ function renderSchedule(){
   const filters=schEl('div','sch-filters'),search=document.createElement('input');search.type='search';search.placeholder='Search events or opponents';search.setAttribute('aria-label','Search events or opponents');search.value=s.scheduleSearch||'';
   const type=document.createElement('select');type.setAttribute('aria-label','Filter games and events');
   for(const [value,label] of [['','All Games & Events'],['match','All Games'],['faceit','FACEIT Games'],['necc','NECC Games'],['other','Other Games'],['practice','Practices'],['vod','VOD Reviews'],['esports','Esports Events'],['event','Other Events']])type.append(new Option(label,value));
-  const providers=new Set(['faceit','necc','other']);type.value=s.scheduleProvider||s.scheduleType||'';if(type.selectedIndex<0)type.value='';filters.append(search,type);
+  const providers=new Set(['faceit','necc','other']);type.value=s.scheduleProvider||s.scheduleType||'';if(type.selectedIndex<0)type.value='';const semester=document.createElement('select');semester.setAttribute('aria-label','NECC Academic Season');semester.append(new Option('All NECC Seasons','all'));const currentSemester=academicSeasonKey(new Date()),seasons=[...new Set([currentSemester,...evs.filter(e=>matchProvider(e)==='necc').map(e=>academicSeasonKey(e.d))])].filter(Boolean).sort((a,b)=>Number(b.slice(0,4))-Number(a.slice(0,4))||Number(b.endsWith('-fall'))-Number(a.endsWith('-fall')));for(const key of seasons)semester.append(new Option(academicSeasonLabel(key)+(key===currentSemester?' · Current':''),key));semester.value=seasons.includes(s.scheduleNeccSeason)||s.scheduleNeccSeason==='all'?s.scheduleNeccSeason:currentSemester;filters.append(search,type,semester);
   const count=schEl('p','sch-filter-count'),view=schEl('div','sch-results');box.append(filters,count,view);
-  const draw=()=>{const selected=type.value,provider=providers.has(selected)?selected:'',eventType=provider?'match':selected;s.scheduleSearch=search.value;s.scheduleType=eventType;s.scheduleProvider=provider;const query=search.value.trim().toLowerCase(),filtered=evs.filter(e=>(!provider||(e.type==='match'&&matchProvider(e)===provider))&&(!eventType||(e.type==='scrim'?'practice':e.type)===eventType)&&(!query||[e.title,e.opponent,e.notes,e._team?.name].some(x=>String(x||'').toLowerCase().includes(query))));count.textContent=`${filtered.length} event${filtered.length===1?'':'s'} · All times Eastern (EST/EDT)`;view.replaceChildren();if(s.schedView==='calendar')schCalendar(view,filtered);else schList(view,filtered);};
-  search.oninput=draw;type.onchange=draw;draw();
+  const draw=()=>{const selected=type.value,provider=providers.has(selected)?selected:'',eventType=provider?'match':selected;s.scheduleSearch=search.value;s.scheduleType=eventType;s.scheduleProvider=provider;semester.hidden=provider!=='necc';s.scheduleNeccSeason=semester.value;const query=search.value.trim().toLowerCase(),filtered=evs.filter(e=>(provider!=='necc'||semester.value==='all'||academicSeasonKey(e.d)===semester.value)&&(!provider||(e.type==='match'&&matchProvider(e)===provider))&&(!eventType||(e.type==='scrim'?'practice':e.type)===eventType)&&(!query||[e.title,e.opponent,e.notes,e._team?.name].some(x=>String(x||'').toLowerCase().includes(query))));count.textContent=`${filtered.length} event${filtered.length===1?'':'s'} · All times Eastern (EST/EDT)`;view.replaceChildren();if(s.schedView==='calendar')schCalendar(view,filtered);else schList(view,filtered);};
+  search.oninput=draw;type.onchange=draw;semester.onchange=draw;draw();
 }
 
 
@@ -2356,6 +2358,17 @@ function latestPlayedFaceitRecord(current,history){
  if(played(current)&&(!saved||seasonNumber(current)>=seasonNumber(saved)))return current;
  return saved?{...saved,label:['S'+seasonNumber(saved),saved.region,saved.division].filter(Boolean).join(' '),status:'Completed'}:null;
 }
+function openNeccSeasonHistory(team){
+ const dialog=schEl('dialog','eh-dialog eh-panel eh-necc-history-dialog'),head=schEl('header','eh-row'),title=schEl('h2','','NECC Season History'),close=decorateIconAction(schEl('button',''),'Close','close'),body=schEl('section','eh-necc-history-body'),status=schEl('p','eh-muted'),filter=document.createElement('select');
+ close.type='button';close.onclick=()=>dialog.close();head.append(title,close);dialog.append(head,schEl('p','eh-muted',team.name),filter,status,body);status.setAttribute('role','status');filter.setAttribute('aria-label','Choose NECC Season');filter.disabled=true;document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+ const scope=profileScope(),current=()=>dialog.open&&profileScope()===scope&&s.team?.id===team.id;let revision=0;
+ async function load(key){
+  const token=++revision;status.textContent='Loading NECC Results…';body.replaceChildren();filter.disabled=true;
+  try{const result=await api('/teams/'+encodeURIComponent(team.id)+'/necc/history'+(key?'?season='+encodeURIComponent(key):''));if(!current()||token!==revision)return;filter.replaceChildren();for(const season of result.seasons||[])filter.append(new Option(season.label+(season.season_key===result.current?' · Current':''),season.season_key));filter.value=result.selected;filter.disabled=false;const r=result.record||{},summary=schEl('div','eh-necc-history-record'),record=schEl('div','eh-faceit-season-record-grid');summary.append(schEl('h3','',r.label||academicSeasonLabel(result.selected)));for(const [label,value]of [['Match Record',Number(r.wins||0)+'–'+Number(r.losses||0)+(Number(r.draws)?'–'+Number(r.draws):'')],['Played',String(r.played||0)]]){const tile=schEl('div','');tile.append(schEl('small','eh-muted',label),schEl('strong','',value));record.append(tile);}summary.append(record);body.append(summary);const games=Array.isArray(result.matches)?result.matches:[];body.append(schEl('h3','','Played Games'));if(!games.length)body.append(schEl('p','eh-muted','No completed NECC matches recorded for this season.'));for(const e of games){const a=Number(e.team_score),b=Number(e.opponent_score),outcome=a>b?'W':a<b?'L':'D',row=schEl('div','eh-faceit-recent-row eh-necc-history-result'),tag=schEl('strong','eh-faceit-outcome',outcome),info=schEl('div','');tag.dataset.outcome=outcome;info.append(schEl('strong','',e.opponent||e.title||'Opponent'),schEl('small','eh-muted',fmt(e.starts_at)));row.append(tag,info,schEl('strong','eh-faceit-recent-score',a+'–'+b));body.append(row);}status.textContent=result.truncated?'Showing the latest 500 results.':'';const schedule=schEl('button','eh-btn tiny','View Season Schedule');schedule.type='button';schedule.onclick=()=>{dialog.close();s.scheduleScope='';s.scheduleNeccSeason=result.selected;s.scheduleProvider='necc';s.scheduleType='match';s.scheduleSearch='';go('schedule');renderSchedule();};body.append(schedule);
+  }catch(e){if(current()&&token===revision){status.textContent='Unable to Load NECC Seasons: '+e.message;const retry=schEl('button','eh-btn tiny','Retry');retry.type='button';retry.onclick=()=>void load(key);body.append(retry);filter.disabled=!filter.options.length;}}
+ }
+ filter.onchange=()=>void load(filter.value);void load();
+}
 async function loadSeasonDashboard(){
  const team=s.team;
  if(!team){if($('dashSeason')){$('dashSeason').replaceChildren();$('dashSeason').closest('article').hidden=true;}return;}
@@ -2370,13 +2383,13 @@ async function loadSeasonDashboard(){
   const formatRecord=r=>r&&r.wins!=null&&r.losses!=null&&Number.isFinite(Number(r.wins))&&Number.isFinite(Number(r.losses))?Number(r.wins)+'–'+Number(r.losses)+(Number(r.draws)?'–'+Number(r.draws):''):'—';
   box.replaceChildren(schEl('p','eh-muted',(data.season||'Current Season')+' · '+team.name));
   const metrics=schEl('div','eh-season-metrics');
-  function metric(value,label,detail){const item=schEl('div','');item.append(schEl('strong','',value),schEl('small','',label));if(detail)item.append(schEl('small','eh-muted',detail));metrics.append(item);}
-  metric(formatRecord(data.neccRecord),'NECC Record',data.neccRecord?(data.season||'Current academic season'):'Provider statistics unavailable');
+  function metric(value,label,detail,action){const item=schEl('div','');const copy=schEl('small','',label);item.append(schEl('strong','',value),copy);if(detail)item.append(schEl('small','eh-muted',detail));if(action){const open=schEl('button','eh-season-history-link','');open.type='button';open.textContent='›';open.title='View NECC Season History';open.setAttribute('aria-label','View NECC Season History');open.onclick=action;item.classList.add('eh-season-interactive');item.append(open);}metrics.append(item);}
+  metric(formatRecord(data.neccRecord),'NECC Record',data.neccRecord?(data.season||'Current academic season'):'Provider statistics unavailable',()=>openNeccSeasonHistory(team));
   const faceit=latestPlayedFaceitRecord(data.faceitRecord,history.value?.items);
   metric(formatRecord(faceit),'FACEIT Record',faceit?[faceit.label,faceit.status].filter(Boolean).join(' · '):history.ok?'No Played Season':'Season History Unavailable');
   metric(data.attendanceRate==null?'—':data.attendanceRate+'%','Attendance');
   metric(String(data.practiceHours||0),'Practice Hours');
-  box.append(metrics,schEl('small','eh-muted','NECC uses the current academic season. FACEIT uses the latest season with recorded match results, not upcoming registrations. Attendance excludes excused and unrecorded entries. Practice hours use scheduled durations'+(data.unknownDurations?' · '+data.unknownDurations+(data.unknownDurations===1?' session has':' sessions have')+' no duration.':'.')));
+  box.append(metrics,schEl('small','eh-muted','NECC: Current Academic Season · FACEIT: Latest Played Season. Attendance excludes excused and unrecorded entries. Practice hours use scheduled durations'+(data.unknownDurations?' · '+data.unknownDurations+(data.unknownDurations===1?' session has':' sessions have')+' no duration.':'.')));
  }catch{if(current())box.textContent='Season statistics are unavailable.';}
 }
 const moderationButton=schEl('button','eh-btn tiny','Account Restrictions');moderationButton.id='accountModeration';moderationButton.type='button';moderationButton.hidden=true;document.querySelector('[data-panel="members"]>.eh-heading').append(moderationButton);moderationButton.onclick=openAccountModeration;
