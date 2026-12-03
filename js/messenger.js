@@ -127,10 +127,13 @@ function fitHeight(){cancelAnimationFrame(fitFrame);fitFrame=requestAnimationFra
  document.documentElement.classList.toggle('eh-mobile-messages',active&&mobile);
  if(!active)return;
  const viewport=window.visualViewport,offset=viewport?.offsetTop||0,height=viewport?.height||window.innerHeight;
- const shellTop=document.querySelector('#dashboardShell .topbar')?.getBoundingClientRect().height||54;
+ const header=document.querySelector('#dashboardShell .topbar')?.getBoundingClientRect();
  if(mobile){
-  layout.style.setProperty('--im-mobile-top',Math.round(offset+shellTop)+'px');
-  layout.style.setProperty('--im-viewport-height',Math.max(0,Math.floor(height-shellTop))+'px');
+  // Use the visible lower edge, not the layout viewport (which may extend behind browser chrome).
+  const top=Math.max(offset,header?.bottom||54);
+  const bottom=Math.min(offset+height,window.innerHeight);
+  layout.style.setProperty('--im-mobile-top',Math.ceil(top)+'px');
+  layout.style.setProperty('--im-viewport-height',Math.max(0,Math.floor(bottom-top))+'px');
  }else{
   layout.style.setProperty('--im-viewport-height',Math.max(0,Math.floor(offset+height-layout.getBoundingClientRect().top))+'px');
  }
@@ -142,6 +145,11 @@ panel.addEventListener('focusin',fitHeight);
 panel.addEventListener('focusout',fitHeight);
 document.addEventListener('eh-page-changed',fitHeight);
 window.addEventListener('resize',fitHeight);window.visualViewport?.addEventListener('resize',fitHeight);window.visualViewport?.addEventListener('scroll',fitHeight);
+window.addEventListener('pageshow',fitHeight);
+window.addEventListener('orientationchange',()=>{fitHeight();setTimeout(fitHeight,300);});
+panel.addEventListener('focusin',()=>setTimeout(fitHeight,300));
+panel.addEventListener('focusout',()=>setTimeout(fitHeight,300));
+if(typeof ResizeObserver==='function'){const bar=document.querySelector('#dashboardShell .topbar');if(bar)new ResizeObserver(fitHeight).observe(bar);}
 function enter(){
  const next=owner()?owner()+'|'+activeViewRole:'';if(next!==scope){friendDialog?.close();gifDialog?.close();clearGifUrls();gifDrafts.clear();selectedGif='';selectedGiphy=null;drawGifDraft();scope=next;generation++;peerId='';data=null;messages=[];people=[];conversations=[];drafts.clear();readCursors.clear();loadQueue();outbox.forEach(m=>m.sending=false);drawContacts();thread.classList.remove('has-conversation');layout.classList.remove('im-thread-open');badgeUpdate(0);}
  if(!scope)return;requestAnimationFrame(fitHeight);clearTimeout(timer);if(s.currentPage==='messages'){void directory();if(!data)empty.hidden=false;}void refresh();void flush();schedule();
