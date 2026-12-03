@@ -2140,3 +2140,82 @@ html[data-app-display="standalone"] .eh-login-footer{padding-bottom:calc(20px + 
  .eh-chat-attachments button{min-height:40px!important}
  #concerns .hud-concern-reply{padding:6px 8px max(6px,env(safe-area-inset-bottom))!important}
 }
+
+
+/* PR 51: restore the original dashboard metric hierarchy with four even rectangles. */
+#dashboardShell .hud-season-card .eh-season-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:10px}
+#dashboardShell .hud-season-card .eh-season-metrics>div{position:relative;min-height:76px;padding:10px 14px!important;background:var(--bg)!important;border:1px solid var(--border);align-items:flex-start;justify-content:center;gap:3px}
+#dashboardShell .hud-season-card .eh-season-metrics strong{font-family:'Bai Jamjuree',sans-serif;font-size:clamp(22px,2.2vw,30px)!important;color:var(--hud-highlight);font-weight:700;line-height:1.1!important;font-variant-numeric:tabular-nums}
+#dashboardShell .hud-season-card .eh-season-metrics>div small{font-size:11px;line-height:1.25}
+#dashboardShell .hud-season-card .eh-season-interactive{padding-right:36px!important}
+#dashboardShell .eh-season-history-link{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-width:28px;min-height:36px;background:transparent!important;color:var(--hud-highlight)!important;border:0!important;font-size:22px;cursor:pointer}
+.eh-necc-history-dialog{width:min(640px,calc(100vw - 24px));box-sizing:border-box}
+.eh-necc-history-body{display:grid;gap:8px;min-width:0}
+.eh-necc-history-body h3{margin:8px 0!important}
+.eh-necc-history-result{grid-template-columns:26px minmax(0,1fr) auto}
+.eh-necc-history-body>.eh-btn{justify-self:start;margin-top:8px}
+.im-group-avatar{background:var(--accent-bg)!important;color:var(--hud-highlight)!important;border:1px solid var(--border)}
+.im-group-avatar svg{width:20px;height:20px}
+.im-group-members{white-space:nowrap}
+.im-group-roster-list{display:grid;gap:6px}
+.im-group-roster-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.im-team-contact .im-contact-copy strong{color:var(--ink)}
+/* Workshop-inspired scoreboard: a clear series header, map strip and aligned team bands. */
+dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-items:stretch;padding:12px!important;gap:8px;background:var(--bg)!important;border:1px solid var(--border)!important}
+.eh-faceit-series-team,.eh-faceit-series-center{display:grid;gap:4px;align-content:center;min-width:0}
+.eh-faceit-series-team.is-own{text-align:left;border-left:3px solid var(--hud-highlight);padding-left:8px}
+.eh-faceit-series-team.is-opponent{text-align:right;border-right:3px solid #d47c80;padding-right:8px}
+.eh-faceit-series-team strong{font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.eh-faceit-series-team small,.eh-faceit-series-center small{font-size:10px}
+.eh-faceit-series-center{text-align:center}
+.eh-faceit-series-center .eh-faceit-series-score{font-family:'Bai Jamjuree',sans-serif;font-size:clamp(24px,4vw,36px);line-height:1.1}
+.eh-faceit-map-tile{border-bottom:2px solid var(--border)!important}
+.eh-faceit-map-tile[data-outcome=W] .eh-faceit-map-outcome{color:#68bd8f}
+.eh-faceit-map-tile[data-outcome=L] .eh-faceit-map-outcome{color:#e56b74}
+.eh-faceit-team-tabs{display:flex;gap:3px;min-width:0}
+.eh-faceit-team-tabs>.eh-btn{background:var(--bg)!important;color:var(--muted)!important;border:1px solid var(--border)!important;clip-path:none!important;box-shadow:none!important;white-space:nowrap}
+.eh-faceit-team-tabs>.eh-btn[aria-pressed=true]{color:var(--ink)!important;border-color:var(--hud-highlight)!important;background:var(--accent-bg)!important}
+.eh-faceit-round-caption{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 5px}
+.eh-faceit-round-caption strong{font-size:14px}
+.eh-faceit-round-caption small{font-size:11px}
+.eh-faceit-scoreboard-wrap{border:1px solid var(--border);background:var(--bg)}
+.eh-faceit-scoreboard-wrap .eh-faceit-comparison-table{table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0}
+.eh-faceit-scoreboard-wrap .eh-faceit-comparison-table.is-expanded{table-layout:auto;min-width:max-content}
+.eh-faceit-comparison-table thead th{background:var(--surface-alt)!important;font-weight:700;color:var(--muted);font-size:11px!important}
+.eh-faceit-comparison-table thead th:first-child{width:34%}
+.eh-faceit-comparison-table :is(td,th){padding:8px 8px!important;line-height:1.3;vertical-align:middle;border-bottom:1px solid var(--border);text-align:right}
+.eh-faceit-comparison-table tbody tr:not(.eh-faceit-scoreboard-team):nth-child(odd) td{background:var(--surface)}
+.eh-faceit-comparison-table tbody tr:not(.eh-faceit-scoreboard-team):nth-child(even) td{background:var(--bg)}
+.eh-faceit-scoreboard-wrap .eh-faceit-comparison-table tbody[data-side=own] .eh-faceit-scoreboard-team th{background:color-mix(in srgb,var(--hud-highlight) 14%,var(--surface))!important;border-left:3px solid var(--hud-highlight)}
+.eh-faceit-scoreboard-wrap .eh-faceit-comparison-table tbody[data-side=opponent] .eh-faceit-scoreboard-team th{background:color-mix(in srgb,#d47c80 12%,var(--surface))!important;border-left:3px solid #d47c80}
+.eh-faceit-team-band{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--ink);white-space:normal}
+.eh-faceit-team-band strong{overflow-wrap:anywhere}
+.eh-faceit-team-band small{white-space:nowrap;font-size:10px}
+.eh-faceit-player-identity{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.eh-faceit-player-identity .eh-faceit-inline-level{border:1px solid var(--border);padding:2px 4px;margin:0;color:var(--muted);font-size:9px;line-height:1}
+.eh-faceit-comparison-table td.is-unavailable{color:var(--muted)}
+@media(max-width:700px){
+ #dashboardShell .hud-season-card .eh-season-metrics{gap:6px}
+ #dashboardShell .hud-season-card .eh-season-metrics>div{min-height:68px;padding:7px 9px!important}
+ #dashboardShell .hud-season-card .eh-season-interactive{padding-right:30px!important}
+ #dashboardShell .hud-season-card .eh-season-metrics strong{font-size:24px!important}
+ .eh-faceit-series-team strong{font-size:12px}
+ .eh-faceit-team-tabs>.eh-btn,.eh-faceit-scoreboard-filters>.eh-btn{padding:6px!important;font-size:10px!important;min-height:36px!important}
+ .eh-faceit-scoreboard-wrap .eh-faceit-comparison-table :is(td,th){padding:7px 3px!important;font-size:11px!important}
+ .eh-faceit-comparison-table thead th:first-child{width:35%}
+ .eh-faceit-player-identity{gap:3px;flex-direction:column;align-items:flex-start}
+ .eh-faceit-player-identity .eh-faceit-scoreboard-player{font-size:11px!important}
+ .eh-faceit-comparison-table td:not(:first-child){white-space:normal;overflow-wrap:anywhere}
+ .eh-faceit-scoreboard-wrap .eh-faceit-comparison-table.is-expanded td{white-space:nowrap}
+ .im-group-members{font-size:10px!important;padding:5px!important}
+}
+/* Fullscreen substantial dialogs on handheld screens, compact prompts unaffected. */
+@media(max-width:700px){
+ :root body dialog.eh-mobile-fullscreen:modal{position:fixed!important;inset:0!important;margin:0!important;transform:none!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;padding:calc(12px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;overflow:auto!important;overscroll-behavior:contain;scroll-padding-top:70px;background:var(--surface)!important}
+ :root body dialog.eh-mobile-fullscreen:modal>.eh-mobile-dialog-bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;background:var(--surface);border-bottom:1px solid var(--border);margin:0 0 10px}
+ .eh-mobile-dialog-bar strong{font-size:14px;min-width:0;overflow-wrap:anywhere}
+ .eh-mobile-dialog-bar button{flex:none;min-height:40px!important;min-width:40px!important}
+ :root body:has(dialog.eh-mobile-fullscreen[open]){overflow:hidden!important}
+ :root body dialog.eh-mobile-fullscreen :is(input:not([type=checkbox]):not([type=radio]),textarea,select){font-size:16px!important}
+ :root body dialog.eh-mobile-fullscreen.eh-faceit-scoreboard>header{position:static!important}
+}
