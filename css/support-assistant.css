@@ -13,3 +13,25 @@
 .eh-support-privacy{margin:0 18px 12px!important;text-align:center;font-size:11px}
 @media(max-width:650px){.eh-support{right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}.eh-support-panel{width:calc(100vw - 24px);height:min(640px,calc(100dvh - 88px))}.eh-support-privacy{margin-inline:12px!important}}
 @media(max-height:420px){.eh-support-panel{height:calc(100dvh - 76px)}}
+
+
+/* Match the communication workspace while keeping the assistant lightweight. */
+.eh-support-panel{border-radius:0!important;border:1px solid var(--border)!important;background:var(--surface)!important;box-shadow:0 12px 32px #0003}
+.eh-support-header{min-height:54px!important;padding:10px 12px!important;background:var(--surface)!important}
+.eh-support-header .im-peer h2{font-size:16px!important}
+.eh-support-header .im-thread-actions{gap:8px}
+.eh-support-log{padding:8px 12px!important;overscroll-behavior:contain}
+.eh-support-log .im-message{margin:8px 0!important;padding:10px!important}
+.eh-support-answer{white-space:pre-wrap;overflow-wrap:anywhere;margin-left:0!important}
+.eh-support-answer p{margin:0 0 8px}
+.eh-support-answer p:last-child{margin-bottom:0}
+.eh-support-answer h3{font-size:14px!important;margin:8px 0 5px!important}
+.eh-support-answer ul{padding-left:18px;margin:5px 0 9px}
+.eh-support-answer code{background:var(--surface-alt);padding:1px 4px}
+.eh-support-prompts{gap:5px;margin:6px 0}
+.eh-support-prompts .eh-btn{background:var(--bg)!important;color:var(--ink)!important;border:1px solid var(--border)!important;clip-path:none!important;min-height:34px;font-size:12px}
+.eh-support-prompts .eh-btn:hover{border-color:var(--hud-highlight)!important}
+.eh-support-footer{padding-top:0;border-top:0}
+.eh-support-privacy{margin:0 12px 8px!important;font-size:10px;line-height:1.3}
+.eh-support-thinking .eh-support-answer{color:var(--muted)}
+@media(max-width:650px){.eh-support-panel{width:calc(100vw - 16px);height:min(680px,calc(100dvh - 90px - env(safe-area-inset-top)));max-height:calc(100dvh - 90px - env(safe-area-inset-top))}.eh-support{right:8px;max-width:calc(100vw - 16px);gap:6px}.eh-support-launch{min-height:40px}.eh-support-privacy{font-size:10px}}
