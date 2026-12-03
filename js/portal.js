@@ -953,51 +953,52 @@ function faceitRoundColumns(players){
  for(const [k,label] of byKey)if(!consumed.has(k)&&!['map','round','team','player','nickname','name','winner','result'].includes(k))cols.push({label,keys:[k]});
  return {columns:cols.slice(0,32),norm};
 }
-function renderFaceitRoundTable(board){
+function renderFaceitRoundTable(board,teamFilter='all',expanded=false){
  const wrap=schEl('div','table-wrap eh-faceit-scoreboard-wrap'),table=document.createElement('table'),head=document.createElement('thead'),header=document.createElement('tr');
- const players=(board.teams||[]).flatMap(t=>t.players||[]),{columns,norm}=faceitRoundColumns(players);
- for(const label of ['Player','Team','FACEIT Level',...columns.map(c=>c.label)]){const th=schEl('th','',label);th.scope='col';header.append(th);}head.append(header);table.append(head);
- const body=document.createElement('tbody');
- for(const team of board.teams||[]){
-  const section=document.createElement('tr'),cell=schEl('th','',faceitReadable(team.name,team.is_own?'Your team':'Opponent')+(team.is_own?' · Your team':''));cell.colSpan=3+columns.length;cell.scope='rowgroup';section.className='eh-faceit-scoreboard-team';section.append(cell);body.append(section);
+ const teams=(board.teams||[]).filter(t=>teamFilter==='all'||(teamFilter==='own'?t.is_own:!t.is_own)),players=teams.flatMap(t=>t.players||[]),{columns:allColumns,norm}=faceitRoundColumns(players);
+ const priority=['Eliminations','Assists','Deaths','Hero Damage','Healing','Final Blows','Kills','Damage Mitigated','Heroes','Ultimates Used'];
+ const ranked=[...allColumns].sort((a,b)=>(priority.includes(a.label)?priority.indexOf(a.label):99)-(priority.includes(b.label)?priority.indexOf(b.label):99));
+ const columns=expanded?ranked:ranked.slice(0,5),short={'Eliminations':'E','Assists':'A','Deaths':'D','Hero Damage':'DMG','Healing':'HEAL','Final Blows':'FB','Kills':'K','Damage Mitigated':'MIT','Ultimates Used':'ULT'};
+ for(const label of ['Player',...columns.map(c=>c.label)]){const th=schEl('th','',short[label]||label);th.scope='col';th.title=label;th.setAttribute('aria-label',label);header.append(th);}head.append(header);table.append(head);
+ for(const team of teams){
+  const body=document.createElement('tbody'),section=document.createElement('tr'),cell=schEl('th','',faceitReadable(team.name,team.is_own?'Your Team':'Opponent'));cell.colSpan=1+columns.length;cell.scope='rowgroup';section.className='eh-faceit-scoreboard-team';section.append(cell);body.append(section);
   for(const p of team.players||[]){
-   const row=document.createElement('tr'),name=schEl('td',''),nickname=faceitReadable(p.nickname,'Unnamed FACEIT player');
-   if(p.user_id&&!guestOnly()){const link=schEl('button','eh-btn tiny eh-faceit-scoreboard-player',nickname);link.type='button';link.dataset.profile=p.user_id;link.dataset.name=nickname;link.dataset.role='player';name.append(link);}else name.textContent=nickname;
-   row.append(name,schEl('td','',faceitReadable(team.name,team.is_own?'Your team':'Opponent')));const level=schEl('td','');if(p.match_skill_level!=null){level.append(schEl('span','eh-faceit-level-badge','LVL '+p.match_skill_level),schEl('small','eh-muted','At match'));}else if(p.account){level.append(faceitAccountDetails(p.account,{showIdentity:false}));}else level.textContent='—';row.append(level);
-   const values=new Map((p.stats||[]).map(([k,v])=>[norm(k),v]));
-   for(const col of columns){let v;for(const k of col.keys)if(values.has(k)){v=values.get(k);break;}const display=faceitReadable(v);row.append(schEl('td','',display));}
-   body.append(row);
-  }
+   const row=document.createElement('tr'),name=schEl('td','eh-faceit-player-cell'),nickname=faceitReadable(p.nickname,'Unnamed Player');
+   if(p.user_id&&!guestOnly()){const link=schEl('button','eh-btn tiny eh-faceit-scoreboard-player',nickname);link.type='button';link.dataset.profile=p.user_id;link.dataset.name=nickname;link.dataset.role='player';name.append(link);}else name.append(schEl('strong','',nickname));
+   const game=(p.account?.games||[]).find(g=>g.game==='ow2')||(p.account?.games||[]).find(g=>g.level!=null),level=p.match_skill_level??game?.level;
+   if(level!=null){const badge=schEl('small','eh-faceit-inline-level','LVL '+level);badge.title=p.match_skill_level!=null?'Level At Match':'Latest Cached Level · '+faceitGameName(game.game);name.append(badge);}
+   row.append(name);const values=new Map((p.stats||[]).map(([k,v])=>[norm(k),v]));
+   for(const col of columns){let v;for(const k of col.keys)if(values.has(k)){v=values.get(k);break;}const display=faceitReadable(v);const td=schEl('td','',display);td.title=col.label+': '+display;row.append(td);}body.append(row);
+  }table.append(body);
  }
- table.append(body);wrap.append(table);return wrap;
+ wrap.append(table);if(!teams.length)wrap.append(schEl('p','eh-muted','No published player statistics for this team.'));return wrap;
 }
 function openFaceitPlayerStats(event,team){
  if(!team||!/^faceit-[a-f0-9]{64}$/.test(event.id))return;
  const dialog=schEl('dialog','eh-dialog eh-panel eh-editor eh-faceit-scoreboard'),head=schEl('header','eh-row'),close=decorateIconAction(schEl('button',''),'Close','close'),content=schEl('div','eh-faceit-scoreboard-content'),status=schEl('p','eh-muted');
  close.type='button';close.onclick=()=>dialog.close();head.append(schEl('h2','','FACEIT Match Scoreboard'),close);
  dialog.append(head,schEl('p','eh-muted',(event.opponent?'vs '+event.opponent:'FACEIT match')+' · '+fmt(event.starts_at)),content,status);status.setAttribute('role','status');dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
- const path='/teams/'+encodeURIComponent(team.id)+'/faceit/matches/'+encodeURIComponent(event.id)+'/stats',scope=profileScope();let busy=false,selectedRound=0;
+ const path='/teams/'+encodeURIComponent(team.id)+'/faceit/matches/'+encodeURIComponent(event.id)+'/stats',scope=profileScope();let busy=false,selectedRound=0,teamFilter=window.matchMedia('(max-width: 700px)').matches?'own':'all',expanded=false;
  const current=()=>dialog.open&&scope===profileScope();
  function draw(d){
   content.replaceChildren();
   const toolbar=schEl('div','eh-row eh-faceit-scoreboard-toolbar');
   if(d.canSync){const sync=schEl('button','eh-btn tiny','Refresh Scoreboards');sync.type='button';sync.onclick=()=>void load('POST',{});toolbar.append(sync);}
   if(d.canLink){const link=schEl('button','eh-btn tiny','Manage Player Links');link.type='button';link.onclick=()=>{dialog.close();s.syncTeamId=team.id;s.syncProvider='faceit';s.faceitSyncSection='players';go('matchsync');document.querySelector('[data-org-tab="sync"]')?.click();const select=$('syncTeamSelect');if(select&&[...select.options].some(o=>o.value===String(team.id))){select.value=team.id;select.dispatchEvent(new Event('change'));}};toolbar.append(link);}
-  content.append(toolbar);
   const series=d.series_score||{team_score:event.team_score,opponent_score:event.opponent_score};
   const seriesScore=series.team_score!=null&&series.opponent_score!=null?series.team_score+' – '+series.opponent_score:'Score unavailable';
   const summary=schEl('section','eh-panel eh-faceit-series-summary');
-  summary.append(schEl('span','eh-muted','Series Result'),schEl('strong','eh-faceit-series-score',seriesScore),schEl('p','eh-muted',team.name+' vs '+(event.opponent||'Opponent')));
-  content.append(summary);
+  summary.append(schEl('strong','',''+team.name),schEl('strong','eh-faceit-series-score',seriesScore),schEl('strong','',event.opponent||'Opponent'));
+  content.append(summary);if(toolbar.childElementCount){const tools=document.createElement('details');tools.className='eh-faceit-scoreboard-tools';tools.append(schEl('summary','','Match Actions'),toolbar);content.append(tools);}
   const boards=Array.isArray(d.scoreboards)?d.scoreboards:[];
   const maps=Array.isArray(d.map_results)?d.map_results:[];
   if(d.legacy)content.append(schEl('p','eh-muted','Saved statistics contain your team only. Refresh Scoreboards to retrieve published opponent statistics and map names.'));
   if(!d.available||(!boards.length&&!maps.length)){content.append(schEl('p','eh-muted','Player statistics have not been published or synchronized for this match.'));return;}
-  const mapStrip=schEl('div','eh-faceit-map-strip');
+  const mapStrip=schEl('div','eh-faceit-map-strip');mapStrip.setAttribute('aria-label','Match Maps');
   for(const map of maps){
    const scored=map.team_score!=null&&map.opponent_score!=null,win=scored?map.team_score>map.opponent_score?'W':map.team_score<map.opponent_score?'L':'D':'';
    const tile=schEl('button','eh-faceit-map-tile', '');tile.type='button';
-   tile.append(schEl('small','eh-muted','Map '+map.number),schEl('strong','',faceitReadable(map.map,'Map '+map.number)),schEl('span','eh-faceit-map-score',scored?map.team_score+' – '+map.opponent_score:'—'));
+   tile.append(schEl('strong','',faceitReadable(map.map,'Map '+map.number)),schEl('span','eh-faceit-map-score',scored?map.team_score+' – '+map.opponent_score:'—'));
    if(win)tile.append(schEl('span','eh-faceit-map-outcome',win));
    const found=boards.findIndex(b=>Number(b.map_number)===Number(map.number));
    if(found>=0)tile.onclick=()=>{selectedRound=found;renderRound();};else{tile.disabled=true;tile.title='No published player statistics for this map';}
@@ -1009,14 +1010,14 @@ function openFaceitPlayerStats(event,team){
   const select=document.createElement('select');select.setAttribute('aria-label','Select published round');
   const roundLabel=b=>{const n=b.map_number||b.round||b.index,label=faceitReadable(b.map,'Map '+n);return (label==='Map '+n?label:'Map '+n+' · '+label)+' · Round entry '+b.index;};
   for(const [i,b] of boards.entries())select.append(new Option(roundLabel(b),String(i)));
-  const prev=schEl('button','eh-btn tiny','Previous'),next=schEl('button','eh-btn tiny','Next');prev.type=next.type='button';prev.onclick=()=>{selectedRound--;renderRound();};next.onclick=()=>{selectedRound++;renderRound();};select.onchange=()=>{selectedRound=Number(select.value);renderRound();};
-  if(boards.length)selector.append(prev,select,next);
+  const prev=schEl('button','eh-btn tiny','‹'),next=schEl('button','eh-btn tiny','›');prev.setAttribute('aria-label','Previous Round');next.setAttribute('aria-label','Next Round');prev.type=next.type='button';prev.onclick=()=>{selectedRound--;renderRound();};next.onclick=()=>{selectedRound++;renderRound();};select.onchange=()=>{selectedRound=Number(select.value);renderRound();};
+  if(boards.length)selector.append(prev,select,next);const filters=schEl('div','eh-faceit-scoreboard-filters'),teamSelect=document.createElement('select'),statsToggle=schEl('button','eh-btn tiny','More Stats');teamSelect.setAttribute('aria-label','Choose Team');for(const [v,t] of [['own','Your Team'],['opponent','Opponent'],['all','Both Teams']])teamSelect.append(new Option(t,v));teamSelect.value=teamFilter;teamSelect.onchange=()=>{teamFilter=teamSelect.value;renderRound();};statsToggle.type='button';statsToggle.onclick=()=>{expanded=!expanded;renderRound();};filters.append(teamSelect,statsToggle);if(boards.length)roundBox.insertBefore(filters,detail);
   function renderRound(){
    detail.replaceChildren();
    if(!boards.length){detail.append(schEl('p','eh-muted','Map results are available, but no per-round player statistics have been published.'));return;}
    selectedRound=Math.max(0,Math.min(boards.length-1,selectedRound));select.value=String(selectedRound);prev.disabled=selectedRound===0;next.disabled=selectedRound===boards.length-1;
    const b=boards[selectedRound];for(const tile of mapStrip.children)tile.setAttribute('aria-pressed',String(Number(tile.dataset.map)===Number(b.map_number)));
-   detail.append(schEl('h3','',roundLabel(b)),renderFaceitRoundTable(b),schEl('p','eh-muted','Published FACEIT counters for this round entry only. A dash indicates a missing statistic. No totals are inferred from multiple rounds.'));
+   statsToggle.textContent=expanded?'Fewer Stats':'More Stats';statsToggle.setAttribute('aria-pressed',String(expanded));detail.append(renderFaceitRoundTable(b,teamFilter,expanded),schEl('small','eh-muted','Published Round Stats · — = Unavailable'));
   }
   renderRound();
  }
@@ -1204,6 +1205,24 @@ function renderNeccSyncAll(box,teams){
 }
 
 function faceitLeagueStatus(l){if(!l)return '';const today=new Date().toISOString().slice(0,10);return (today<l.start?'Registered':today<=l.end?'Active':'Completed')+' (manager confirmed) · S'+l.season+' '+l.region+' '+l.division;}
+function faceitSeasonSummary(info){
+ const root=schEl('div','eh-faceit-season-summary'),title=schEl('div','eh-faceit-season-identity'),metrics=schEl('div','eh-faceit-season-record-grid');
+ const season=Number(info.season),label=Number.isInteger(season)&&season>0?'Season '+season:(info.label||'Linked Competition');
+ title.append(schEl('strong','',label),schEl('small','eh-muted',[info.region,info.division,info.status].filter(Boolean).join(' · ')));
+ const record=info.wins!=null&&info.losses!=null?Number(info.wins)+'–'+Number(info.losses)+(Number(info.draws)?'–'+Number(info.draws):''):'—';
+ for(const [name,value] of [['Match Record',record],['Rank',info.rank||info.placement||'—']]){const tile=schEl('div','');tile.append(schEl('small','eh-muted',name),schEl('strong','',value));metrics.append(tile);}
+ root.append(title,metrics);
+ if(info.rank_checked_at)root.append(schEl('small','eh-muted','Rank Updated '+fmt(info.rank_checked_at)));
+ if(String(info.rank||info.placement||'').includes('~#'))root.append(schEl('small','eh-muted','Approximate Leaderboard Position'));
+ return root;
+}
+function faceitRecentResults(matches,team){
+ const section=schEl('section','eh-faceit-recent-results');section.append(schEl('h3','','Last 3 Played Games'));
+ const list=(Array.isArray(matches)?matches:[]).filter(e=>e.result_status==='final'&&e.team_score!=null&&e.opponent_score!=null&&Number.isFinite(Number(e.team_score))&&Number.isFinite(Number(e.opponent_score))).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)).slice(0,3);
+ if(!list.length){section.append(schEl('p','eh-muted','No Played Games in This Season.'));return section;}
+ for(const e of list){const a=Number(e.team_score),b=Number(e.opponent_score),outcome=a>b?'W':a<b?'L':'D',row=schEl('div','eh-faceit-recent-row'),tag=schEl('strong','eh-faceit-outcome',outcome),copy=schEl('div','');tag.dataset.outcome=outcome;copy.append(schEl('strong','',e.opponent||'Opponent'),schEl('small','eh-muted',fmt(e.starts_at)));row.append(tag,copy,schEl('strong','eh-faceit-recent-score',a+'–'+b));if(!guestOnly()&&/^faceit-[a-f0-9]{64}$/.test(e.id)){const open=schEl('button','eh-btn tiny','›');open.type='button';open.setAttribute('aria-label','Match Scoreboard vs '+(e.opponent||'Opponent'));open.onclick=()=>openFaceitPlayerStats(e,team);row.append(open);}section.append(row);}
+ return section;
+}
 function faceitHistorySummary(entry){
  const row=schEl('div','eh-item eh-faceit-picker');
  row.append(schEl('h3','','S'+entry.season+' · '+entry.region+' '+entry.division),schEl('p','eh-muted',entry.team_name+' · '+entry.game+' · Completed (manager recorded)'));
@@ -1226,26 +1245,34 @@ async function renderFaceitPastSeasons(){
   status.textContent=items.length?items.length+' Saved Season'+(items.length===1?'':'s'):'No Past FACEIT Seasons Saved.';
   if(!items.length){box.append(schEl('p','eh-muted','A game manager can import completed seasons from Organization → Match Sync → FACEIT.'));return;}
   const layout=schEl('div','eh-faceit-history-layout'),nav=schEl('div','eh-faceit-history-list'),detail=schEl('section','eh-panel eh-faceit-history-detail');layout.append(nav,detail);box.append(layout);
-  const buttons=[];
-  function draw(entry,index){
+  const buttons=[];let revision=0;
+  async function draw(entry,index){
+   const token=++revision,active=()=>current()&&token===revision;
    detail.replaceChildren();buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
-   detail.append(faceitHistorySummary(entry));
+   detail.append(faceitSeasonSummary({...entry,status:'Completed'}));if(entry.team_name)detail.append(schEl('p','eh-muted',entry.team_name));if(entry.start_date||entry.end_date)detail.append(schEl('small','eh-muted',[entry.start_date,entry.end_date].filter(Boolean).join(' – ')));
    const metrics=schEl('div','eh-season-metrics');
    const wins=entry.wins,losses=entry.losses,draws=entry.draws,complete=[wins,losses,draws].every(v=>v!=null&&Number.isFinite(Number(v))),total=complete?Number(wins)+Number(losses)+Number(draws):null;
    for(const [label,value] of [['Wins',wins],['Losses',losses],['Draws',draws],['Win Rate',total>0?(100*Number(wins)/total).toFixed(1)+'%':'—']]){const m=schEl('div','');m.append(schEl('strong','',String(value??'—')),schEl('small','',label));metrics.append(m);}detail.append(metrics);
-   const ids=new Set([entry.competition_id,...Array.from(String(entry.notes||'').matchAll(/FACEIT [^:\n]+:[^\n]*?\(([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\)/gi),m=>m[1])].filter(v=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(v||''))).map(v=>String(v).toLowerCase()));
-   const events=(Array.isArray(s.events)?s.events:[]).filter(e=>matchProvider(e)==='faceit'&&e.result_status==='final'&&[e.faceit_competition_id,e.competition_id,e.source_competition_id].some(id=>ids.has(String(id||'').toLowerCase()))).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at));
-   detail.append(schEl('h3','','Match Results'));
+   const recent=schEl('div','');detail.append(recent);
+   const loading=schEl('p','eh-muted','Loading Match Results…');loading.setAttribute('role','status');detail.append(loading);
+   let response;try{response=await api('/teams/'+encodeURIComponent(team.id)+'/faceit/history/'+encodeURIComponent(entry.id));}catch(e){if(active()){loading.textContent='Could Not Load Match Results: '+e.message;const retry=schEl('button','eh-btn tiny','Retry');retry.type='button';retry.onclick=()=>void draw(entry,index);detail.append(retry);}return;}
+   if(!active())return;loading.remove();
+   const events=(Array.isArray(response.matches)?response.matches:[]).slice().sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at));
+   recent.append(faceitRecentResults(events,team));
+   const ids=new Set([response.competition?.id].filter(id=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(id||''))));
+   if(response.coverage==='unassociated')detail.append(schEl('p','eh-muted','No saved competition association. Import this season to link its matches.'));
+   if(response.truncated)detail.append(schEl('p','eh-muted','Showing Up to 500 Saved Matches.'));
    if(!events.length){detail.append(schEl('p','eh-muted','No completed matches could be matched to this saved competition. The season summary is still available.'));}
    else{
+    const all=document.createElement('details');all.className='eh-faceit-all-results';all.append(schEl('summary','','All Match Results'));detail.append(all);
     detail.append(schEl('p','eh-muted',events.length+' Imported Match'+(events.length===1?'':'es')+(total!=null&&events.length!==total?' · Count Differs From Saved Summary':'')));
     const wrap=schEl('div','table-wrap'),table=document.createElement('table'),head=document.createElement('thead'),header=document.createElement('tr'),body=document.createElement('tbody');
     for(const title of ['Date','Opponent','Score','Result','Details'])header.append(schEl('th','',title));head.append(header);table.append(head);
-    for(const e of events){const row=document.createElement('tr'),scored=e.team_score!=null&&e.opponent_score!=null&&Number.isFinite(Number(e.team_score))&&Number.isFinite(Number(e.opponent_score)),a=Number(e.team_score),b=Number(e.opponent_score),outcome=scored?(a>b?'Win':a<b?'Loss':'Draw'):'—',actions=schEl('td','');row.append(schEl('td','',fmt(e.starts_at)),schEl('td','',e.opponent||e.title||'Opponent'),schEl('td','',scored?a+' – '+b:'—'),schEl('td','',outcome));if(/^faceit-[a-f0-9]{64}$/.test(e.id)){const open=schEl('button','eh-btn tiny','Match Scoreboard');open.type='button';open.onclick=()=>openFaceitPlayerStats(e,team);actions.append(open);}row.append(actions);body.append(row);}table.append(body);wrap.append(table);detail.append(wrap);
+    for(const e of events){const row=document.createElement('tr'),scored=e.team_score!=null&&e.opponent_score!=null&&Number.isFinite(Number(e.team_score))&&Number.isFinite(Number(e.opponent_score)),a=Number(e.team_score),b=Number(e.opponent_score),outcome=scored?(a>b?'Win':a<b?'Loss':'Draw'):'—',actions=schEl('td','');row.append(schEl('td','',fmt(e.starts_at)),schEl('td','',e.opponent||e.title||'Opponent'),schEl('td','',scored?a+' – '+b:'—'),schEl('td','',outcome));if(/^faceit-[a-f0-9]{64}$/.test(e.id)){const open=schEl('button','eh-btn tiny','Match Scoreboard');open.type='button';open.onclick=()=>openFaceitPlayerStats(e,team);actions.append(open);}row.append(actions);body.append(row);}table.append(body);wrap.append(table);all.append(wrap);
    }
    for(const id of ids){const link=schEl('a','eh-btn tiny','View FACEIT Competition');link.href='https://www.faceit.com/en/championship/'+encodeURIComponent(id);link.target='_blank';link.rel='noopener noreferrer';detail.append(link);}
   }
-  items.forEach((entry,index)=>{const button=schEl('button','eh-btn eh-faceit-history-choice','');button.type='button';button.append(schEl('strong','','S'+entry.season+' · '+entry.region+' '+entry.division),schEl('small','eh-muted',entry.team_name||team.name));button.onclick=()=>draw(entry,index);nav.append(button);buttons.push(button);});draw(items[0],0);
+  items.forEach((entry,index)=>{const button=schEl('button','eh-btn eh-faceit-history-choice','');button.type='button';button.append(schEl('strong','','S'+entry.season+' · '+entry.region+' '+entry.division),schEl('small','eh-muted',entry.team_name||team.name));button.onclick=()=>void draw(entry,index);nav.append(button);buttons.push(button);});void draw(items[0],0);
  }catch(e){if(current())status.textContent='Saved FACEIT Seasons Unavailable: '+e.message;}
 }
 function faceitHistorySettings(box,team){
@@ -1272,7 +1299,7 @@ function faceitHistorySettings(box,team){
  const current=()=>section.isConnected&&profileScope()===scope;
  const options=document.createElement('details');options.className='eh-faceit-advanced';options.append(schEl('summary','','Historical Search Options'));const seasonInput=document.createElement('input'),filterInput=document.createElement('input'),historicalId=document.createElement('input');seasonInput.type='number';seasonInput.min='1';seasonInput.max='9999';seasonInput.placeholder='All Seasons (Optional Filter)';filterInput.placeholder='Any Region / Division (Optional)';historicalId.placeholder='Different historical FACEIT team ID (optional)';for(const [label,input] of [['Season (Optional)',seasonInput],['Region / Division (Optional)',filterInput],['Historical Team ID (Optional)',historicalId]]){const l=schEl('label','',label);l.append(input);options.append(l);}section.insertBefore(options,discover);
  let discovering=false,discoveryCache=new Map(),config=null,restart=false;
- discover.onclick=async()=>{if(discovering||busy||!current())return;discovering=true;discover.disabled=true;restartDiscovery.disabled=true;discoveryStatus.textContent='Searching FACEIT History…';try{const base='/teams/'+encodeURIComponent(team.id)+'/faceit';config=await api(base);if(!current())return;const id=historicalId.value.trim()||config?.faceit_id,game=config?.league?.game||defaultGame;if(!id||!game)throw Error('Link a FACEIT team or enter its historical team ID and select a supported game.');const season=seasonInput.value.trim(),filter=filterInput.value.trim();const key=JSON.stringify([id,game,season,filter]);let data=restart?null:discoveryCache.get(key);if(!data||Date.now()>=data.until){const response=await api(base+'/search?'+new URLSearchParams({kind:'historycompetitions',q:id,game,season,filter,restart:String(restart)}));if(!current())return;data={response,until:Date.now()+300000};if(!response.rate_limited&&!response.truncated)discoveryCache.set(key,data);}discovered.replaceChildren();const response=data.response,filterWords=filter.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean),matchesFilter=item=>!filterWords.length||filterWords.every(w=>String(item.name+' '+(item.region||'')).toLowerCase().split(/[^a-z0-9]+/).includes(w)),verified=(Array.isArray(response.items)?response.items:[]).filter(matchesFilter),review=(Array.isArray(response.review)?response.review:[]).filter(matchesFilter);const items=[...verified.map(x=>({...x,verified:true})),...review.map(x=>({...x,verified:false}))];discover.textContent=!season&&response.has_more?'Continue Discovery':season?'Find Past Season':'Find All Past Seasons';restartDiscovery.hidden=!!season;discoveryStatus.textContent=(verified.length?new Set(verified.map(c=>c.season)).size+' Played Season(s) Found Across '+verified.length+' Competition(s). ':'No Participation Verified Yet. ')+(review.length?review.length+' Candidate Stage(s) Available. ':'')+(response.warning?response.warning+' ':response.rate_limited?'FACEIT Rate Limit Reached. ':response.has_more?'Continue Discovery to scan more player history. ':response.truncated?'Search Coverage Is Incomplete. ':'')+(response.coverage||'');if(!items.length)options.open=true;for(const item of items){const n=Number(item.season||String(item.name).match(/\b(?:season\s*|s)(\d+)\b/i)?.[1]||0);if(!n)continue;const row=schEl('div','eh-faceit-result'),copy=schEl('div','eh-faceit-result-copy'),use=schEl('button','eh-btn tiny',item.verified?'Import Results':'Check & Import');use.type='button';copy.append(schEl('strong','',item.name),schEl('p','eh-muted',item.evidence||'Participation not verified'));use.onclick=()=>{if(busy||importing||!current())return;openForm(null);fields.game.value=game;fields.season.value=n;fields.team_name.value=item.team_name||config?.team_name||team.name;const nameParts=String(item.name||'').match(/\b(?:season\s*|s)\d+\s+(NA|EMEA|EU|APAC|OCE|SA)\s+(Open|Intermediate|Advanced|Expert|Master|OWCS)\b/i);fields.region.value=nameParts?nameParts[1].toUpperCase():'';fields.division.value=nameParts?nameParts[2]:'';remoteTeam.value=item.team_id||id;remoteCompetition.value=item.id;competitionSearch.value=item.name;importPanel.open=true;preview.click();};row.append(copy,use);discovered.append(row);}}catch(e){if(current()){discoveryStatus.textContent='Discovery unavailable: '+e.message;options.open=true;}}finally{restart=false;discovering=false;if(current()){discover.disabled=false;restartDiscovery.disabled=false;}}};
+ discover.onclick=async()=>{if(discovering||busy||!current())return;discovering=true;discover.disabled=true;restartDiscovery.disabled=true;discoveryStatus.textContent='Searching FACEIT History…';try{const base='/teams/'+encodeURIComponent(team.id)+'/faceit';config=await api(base);if(!current())return;const id=historicalId.value.trim()||config?.faceit_id,game=config?.league?.game||defaultGame;if(!id||!game)throw Error('Link a FACEIT team or enter its historical team ID and select a supported game.');const season=seasonInput.value.trim(),filter=filterInput.value.trim();const key=JSON.stringify([id,game,season,filter]);let data=restart?null:discoveryCache.get(key);if(!data||Date.now()>=data.until){const response=await api(base+'/search?'+new URLSearchParams({kind:'historycompetitions',q:id,game,season,filter,restart:String(restart)}));if(!current())return;data={response,until:Date.now()+300000};if(!response.rate_limited&&!response.truncated&&!response.has_more)discoveryCache.set(key,data);}discovered.replaceChildren();const response=data.response,filterWords=filter.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean),matchesFilter=item=>!filterWords.length||filterWords.every(w=>String(item.name+' '+(item.region||'')).toLowerCase().split(/[^a-z0-9]+/).includes(w)),verified=(Array.isArray(response.items)?response.items:[]).filter(matchesFilter),review=(Array.isArray(response.review)?response.review:[]).filter(matchesFilter);const items=[...verified.map(x=>({...x,verified:true})),...review.map(x=>({...x,verified:false}))];discover.textContent=!season&&response.has_more?'Continue Discovery':season?'Find Past Season':'Find All Past Seasons';restartDiscovery.hidden=!!season;discoveryStatus.textContent=(verified.length?new Set(verified.map(c=>c.season)).size+' Played Season(s) Found Across '+verified.length+' Competition(s). ':'No Participation Verified Yet. ')+(review.length?review.length+' Candidate Stage(s) Available. ':'')+(response.warning?response.warning+' ':response.rate_limited?'FACEIT Rate Limit Reached. ':response.has_more?'Continue Discovery to scan more player history. ':response.truncated?'Search Coverage Is Incomplete. ':'')+(response.coverage||'');if(!items.length)options.open=true;for(const item of items){const n=Number(item.season||String(item.name).match(/\b(?:season\s*|s)(\d+)\b/i)?.[1]||0);if(!n)continue;const row=schEl('div','eh-faceit-result'),copy=schEl('div','eh-faceit-result-copy'),use=schEl('button','eh-btn tiny',item.verified?'Import Results':'Check & Import');use.type='button';copy.append(schEl('strong','',item.name),schEl('p','eh-muted',item.evidence||'Participation not verified'));use.onclick=()=>{if(busy||importing||!current())return;openForm(null);fields.game.value=game;fields.season.value=n;fields.team_name.value=item.team_name||config?.team_name||team.name;const nameParts=String(item.name||'').match(/\b(?:season\s*|s)\d+\s+(NA|EMEA|EU|APAC|OCE|SA)\s+(Open|Intermediate|Advanced|Expert|Master|OWCS)\b/i);fields.region.value=nameParts?nameParts[1].toUpperCase():'';fields.division.value=nameParts?nameParts[2]:'';remoteTeam.value=item.team_id||id;remoteCompetition.value=item.id;competitionSearch.value=item.name;importPanel.open=true;preview.click();};row.append(copy,use);discovered.append(row);}}catch(e){if(current()){discoveryStatus.textContent='Discovery unavailable: '+e.message;options.open=true;}}finally{restart=false;discovering=false;if(current()){discover.disabled=false;restartDiscovery.disabled=false;}}};
  restartDiscovery.onclick=()=>{if(discovering||busy||!current())return;restart=true;discoveryCache.clear();discover.click();};
  for(const input of [seasonInput,filterInput,historicalId])input.oninput=()=>{discover.textContent=seasonInput.value.trim()?'Find Past Season':'Find All Past Seasons';restartDiscovery.hidden=true;};
  function openForm(entry){selectedPreview=null;form.reset();importPanel.open=false;for(const input of [remoteTeam,remoteCompetition,teamSearch,competitionSearch])input.value='';importResults.replaceChildren();importStatus.textContent='';title.textContent=entry?'Edit Past Season':'Add Past Season';for(const [key,input] of Object.entries(fields)){input.value=entry?.[key]??(key==='game'?defaultGame:key==='team_name'?team.name:'');input.readOnly=!!entry&&['game','season','region','division'].includes(key);}form.hidden=false;add.hidden=true;status.textContent='';fields.game.focus();}
@@ -1408,11 +1435,14 @@ function faceitDashboard(team){
  const body=panel.querySelector('.eh-faceit-mini-body'),scope=profileScope();panel.hidden=true;panel.classList.add('hidden');body.replaceChildren();
  void api('/teams/'+encodeURIComponent(team.id)+'/faceit').then(async config=>{
   if(request!==faceitDashboardRequest||!panel.isConnected||s.team?.id!==team.id||profileScope()!==scope)return;if(!config){if(!guestOnly()&&!guestTeam(team)){const history=await api('/teams/'+encodeURIComponent(team.id)+'/faceit/history');if(request!==faceitDashboardRequest||s.team?.id!==team.id||profileScope()!==scope)return;if(history?.items?.length){const past=schEl('button','eh-btn tiny','Past Seasons');past.type='button';past.onclick=()=>go('faceithistory');body.append(past);panel.hidden=false;panel.classList.remove('hidden');}}return;}
-  const events=(s.events||[]).filter(e=>e.result_source==='faceit'||String(e.id||'').startsWith('faceit-')),sorted=events.filter(e=>e.team_score!=null&&e.opponent_score!=null).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)),live=sorted.find(e=>e.result_status==='in_progress'),last=sorted.find(e=>e.result_status==='final');
-  const recent=sorted.filter(e=>e.result_status==='final'),season=recent.filter(e=>!config.league||String(e.starts_at||'').slice(0,10)>=config.league.start&&String(e.starts_at||'').slice(0,10)<=config.league.end),wins=season.filter(e=>e.team_score>e.opponent_score).length,losses=season.filter(e=>e.team_score<e.opponent_score).length,draws=season.filter(e=>e.team_score===e.opponent_score).length;
-  body.append(schEl('p','eh-muted',config.league?faceitLeagueStatus(config.league):config.team_name),schEl('strong','eh-faceit-mini-record',wins+'–'+losses+(draws?'–'+draws:'')),schEl('small','eh-muted',config.league?'Regular season record':'Synced match record'));
-  function result(label,event){if(!event)return;const row=schEl('div','eh-faceit-mini-result');row.append(schEl('small','eh-muted',label),schEl('strong','','vs '+(event.opponent||'Opponent')),schEl('span','',event.team_score+' – '+event.opponent_score+(event.result_status==='final'?(event.team_score>event.opponent_score?' · W':event.team_score<event.opponent_score?' · L':' · D') :'')));body.append(row);}
-  result('Current match · last synced score',live);result('Last result',last);if(!live&&!last)body.append(schEl('p','eh-muted','No synced results yet.'));
+  const league=config.league||{},profile=config.profile||{},standing=config.rank||null,record=config.record||null;
+  const status=league.season?(new Date().toISOString().slice(0,10)<league.start?'Registered':new Date().toISOString().slice(0,10)<=league.end?'Active':'Completed'):'Linked';
+  const name=String(profile.competition_name||''),parsed=name.match(/\b(?:s|season\s*)(\d+)\s+(NA|EMEA|EU|APAC|OCE|SA)\s+(Open|Intermediate|Advanced|Expert|Master|OWCS)\b/i);
+  const seasonInfo=league.season?league:parsed?{season:Number(parsed[1]),region:parsed[2].toUpperCase(),division:parsed[3]}:{};
+  body.append(faceitSeasonSummary({...seasonInfo,...record,label:name||config.team_name,status,rank:standing,rank_checked_at:config.rank_checked_at}));
+  if(config.live_match){const m=config.live_match,live=schEl('div','eh-faceit-mini-result');live.append(schEl('small','eh-muted','Current Match · Last Synced Score'),schEl('strong','','vs '+(m.opponent||'Opponent')),schEl('span','',m.team_score!=null&&m.opponent_score!=null?m.team_score+'–'+m.opponent_score:'—'));body.append(live);}
+  body.append(faceitRecentResults(config.recent_matches,team));
+  if(!record)body.append(schEl('small','eh-muted','Deploy the Updated Worker to View Season Records.'));
   const link=schEl('button','eh-btn tiny','View FACEIT Games');link.type='button';link.onclick=()=>{s.scheduleProvider='faceit';s.scheduleType='match';s.scheduleSearch='';go('schedule');renderSchedule();};if(!guestOnly())body.append(link);if(!guestOnly()&&!guestTeam(team)){const past=schEl('button','eh-btn tiny','Past Seasons');past.type='button';past.onclick=()=>go('faceithistory');body.append(past);}
   if(canSyncTeam(team)&&config.competition_type!=='league_registration'){const sync=schEl('button','eh-btn tiny','Sync FACEIT Matches Now'),message=schEl('small','eh-muted');sync.type='button';message.setAttribute('role','status');sync.onclick=async()=>{sync.disabled=true;sync.textContent='Syncing…';message.textContent='Checking schedules and results…';try{const result=await syncFaceitMatchesNow(team);message.textContent=faceitSyncSummary(result);}catch(error){message.textContent=error.message;notify(error.message,true);}finally{sync.disabled=false;sync.textContent='Sync FACEIT Matches Now';}};body.append(sync,message);}
   panel.hidden=false;panel.classList.remove('hidden');

@@ -2005,8 +2005,89 @@ dialog.eh-faceit-scoreboard{width:min(1200px,calc(100vw - 32px))!important;max-w
 /* FACEIT Past Seasons */
 #faceitPastSeasonsContent{display:grid;gap:16px;min-width:0}#faceitPastSeasonsContent>.eh-btn{justify-self:start}.eh-faceit-history-layout{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:16px;align-items:start}.eh-faceit-history-list,.eh-faceit-history-detail{display:grid;gap:12px;min-width:0}.eh-faceit-history-choice{display:grid!important;gap:4px;text-align:left;white-space:normal;overflow-wrap:anywhere}.eh-faceit-history-choice[aria-pressed=true]{border-color:var(--hud-highlight)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--hud-highlight)!important}.eh-faceit-history-detail .table-wrap{max-width:100%;overflow-x:auto}.eh-faceit-history-detail>.eh-btn{justify-self:start}@media(max-width:700px){.eh-faceit-history-layout{grid-template-columns:minmax(0,1fr)}.eh-faceit-history-list{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}}
 
-/* Equal-size 2 × 2 Season Snapshot tiles. */
-#dashboardShell .hud-season-card .eh-season-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:12px;max-width:460px;margin-inline:auto}
-#dashboardShell .hud-season-card .eh-season-metrics>div{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-width:0;text-align:center;overflow-wrap:anywhere}
-#dashboardShell .hud-season-card .eh-season-metrics>div small{max-width:100%;white-space:normal}
-@media(max-width:600px){#dashboardShell .hud-season-card .eh-season-metrics{gap:8px}#dashboardShell .hud-season-card .eh-season-metrics>div{aspect-ratio:1/1}}
+/* Compact 2 × 2 Season Snapshot rectangles. */
+#dashboardShell .hud-season-card .eh-season-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(64px,1fr);gap:6px;width:100%;max-width:none;margin-inline:0}
+#dashboardShell .hud-season-card .eh-season-metrics>div{aspect-ratio:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:6px 10px!important;box-sizing:border-box;min-width:0;text-align:left;overflow-wrap:anywhere}
+#dashboardShell .hud-season-card .eh-season-metrics strong{font-size:clamp(18px,1.7vw,24px)!important;line-height:1.05!important}
+#dashboardShell .hud-season-card .eh-season-metrics>div small{max-width:100%;white-space:normal;font-size:11px;line-height:1.15}
+@media(max-width:600px){#dashboardShell .hud-season-card .eh-season-metrics{gap:5px;grid-auto-rows:minmax(60px,1fr)}#dashboardShell .hud-season-card .eh-season-metrics>div{padding:5px 8px!important}}
+
+
+/* Compact FACEIT scoreboards: reduce repeated labels and mobile scrolling. */
+dialog.eh-faceit-scoreboard{width:min(1100px,calc(100vw - 24px))!important;max-width:min(1100px,calc(100vw - 24px))!important;padding:14px!important}
+.eh-faceit-scoreboard-content,.eh-faceit-round-panel{gap:8px}
+.eh-faceit-series-summary{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:8px;gap:8px;text-align:center}
+.eh-faceit-series-summary>strong:not(.eh-faceit-series-score){font-size:13px;overflow-wrap:anywhere}
+.eh-faceit-series-score{font-size:clamp(21px,3vw,30px);white-space:nowrap}
+.eh-faceit-scoreboard-tools{font-size:12px}.eh-faceit-scoreboard-tools>summary{cursor:pointer}
+.eh-faceit-map-strip{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;max-width:100%;padding-bottom:3px}
+.eh-faceit-map-tile{flex:1 0 100px;min-width:0;padding:7px 8px!important;gap:2px}
+.eh-faceit-map-tile strong{font-size:12px;line-height:1.15;overflow-wrap:anywhere;padding-right:13px}
+.eh-faceit-map-score{font-size:16px}.eh-faceit-map-outcome{top:7px;right:6px;font-size:10px}
+.eh-faceit-round-controls{display:flex;flex-wrap:nowrap;gap:5px}
+.eh-faceit-round-controls select{flex:1;min-width:0;min-height:34px;font-size:12px;padding:4px}
+.eh-faceit-round-controls .eh-btn{flex:0 0 36px;min-width:36px;padding:4px!important;font-size:20px}
+.eh-faceit-scoreboard-filters{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.eh-faceit-scoreboard-filters select{min-height:34px;font-size:12px;width:auto;max-width:55%}
+.eh-faceit-scoreboard-wrap table{min-width:0;width:100%;font-variant-numeric:tabular-nums}
+.eh-faceit-scoreboard-wrap :is(td,th){padding:5px 7px!important;font-size:12px;line-height:1.2;text-align:right}
+.eh-faceit-scoreboard-wrap :is(td,th):first-child{text-align:left}
+.eh-faceit-scoreboard-wrap .eh-faceit-scoreboard-team th{padding:6px 8px!important;text-align:left}
+.eh-faceit-player-cell{min-width:92px;white-space:normal!important;overflow-wrap:anywhere}
+.eh-faceit-player-cell .eh-faceit-scoreboard-player{padding:2px 0!important;min-height:0!important;background:none!important;color:var(--ink)!important;white-space:normal;overflow-wrap:anywhere;clip-path:none!important;text-align:left;font-size:12px}
+.eh-faceit-inline-level{display:inline-block;color:var(--hud-highlight);font-size:10px;margin-left:5px;white-space:nowrap}
+@media(max-width:700px){
+ dialog.eh-faceit-scoreboard{width:calc(100vw - 8px)!important;max-width:calc(100vw - 8px)!important;max-height:calc(100dvh - 8px)!important;padding:8px!important}
+ .eh-faceit-scoreboard>header{position:sticky;top:0;background:var(--surface);z-index:2;padding-block:4px}
+ .eh-faceit-scoreboard>header h2{font-size:15px!important}
+ .eh-faceit-scoreboard .eh-faceit-series-summary>strong:not(.eh-faceit-series-score){font-size:11px}
+ .eh-faceit-round-controls select{order:0;flex:1 1 auto;min-width:0;width:0}
+ .eh-faceit-round-controls .eh-btn{flex:0 0 36px}
+ .eh-faceit-map-tile{flex:0 0 112px}
+ .eh-faceit-scoreboard-wrap :is(td,th){padding:5px 3px!important;font-size:11px}
+ .eh-faceit-player-cell{min-width:72px}
+ .eh-faceit-player-cell .eh-faceit-scoreboard-player{font-size:11px}
+ .eh-faceit-inline-level{display:block;margin-left:0}
+ .eh-faceit-scoreboard-wrap :is(thead th:first-child,td:first-child){position:sticky;left:0;background:var(--surface);z-index:1}
+ .eh-faceit-scoreboard-filters .eh-btn{min-height:36px}
+}
+
+
+/* Shared season identity, standings and three compact recent results. */
+.eh-faceit-season-summary{display:grid;gap:7px;min-width:0}
+.eh-faceit-season-identity{display:grid;gap:3px}
+.eh-faceit-season-identity>strong{font-size:18px;line-height:1.15}
+.eh-faceit-season-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.eh-faceit-season-record-grid>div{background:var(--bg);border:1px solid var(--border);padding:9px 10px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.eh-faceit-season-record-grid strong{font-family:'Bai Jamjuree',sans-serif;font-size:clamp(18px,3vw,26px);line-height:1.1;overflow-wrap:anywhere}
+.eh-faceit-season-record-grid small{font-size:11px}
+.eh-faceit-recent-results{display:grid;gap:4px;min-width:0}
+.eh-faceit-recent-results h3{margin:8px 0 4px!important;font-size:12px!important}
+.eh-faceit-recent-row{display:grid;grid-template-columns:23px minmax(0,1fr) auto auto;gap:7px;align-items:center;min-width:0;border-top:1px solid var(--border);padding:6px 0}
+.eh-faceit-recent-row>div{display:grid;min-width:0;gap:2px}
+.eh-faceit-recent-row>div>strong{font-size:12px;overflow-wrap:anywhere}
+.eh-faceit-recent-row small{font-size:10px;line-height:1.15}
+.eh-faceit-outcome{display:grid;place-items:center;min-height:23px;font-size:12px;color:#e7ce85;border:1px solid currentColor}
+.eh-faceit-outcome[data-outcome="W"]{color:#68bd8f}.eh-faceit-outcome[data-outcome="L"]{color:#e56b74}
+.eh-faceit-recent-score{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eh-faceit-recent-row>.eh-btn{padding:4px 8px!important;min-height:30px;min-width:30px}
+.eh-faceit-all-results{display:block;min-width:0}
+.eh-faceit-all-results summary{cursor:pointer;font-weight:600;margin-bottom:8px}
+.eh-faceit-history-detail .eh-season-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(max-width:700px){.eh-faceit-recent-row{gap:5px}.eh-faceit-history-detail{padding:12px!important}.eh-faceit-history-detail .table-wrap{max-width:100%;overflow:auto}.eh-faceit-season-record-grid>div{padding:8px}.eh-faceit-recent-row>.eh-btn{min-height:38px;min-width:38px}}
+/* iOS installed app: respect the status bar, notch and Home indicator. */
+.eh-ios-install-button{margin:8px 0!important}
+.eh-ios-install-guide{width:min(440px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;color:var(--ink);background:var(--surface);border:1px solid var(--border);padding:20px;box-sizing:border-box}
+.eh-ios-install-heading{display:flex;align-items:center;gap:12px}.eh-ios-install-heading img{flex:none;border-radius:13px}.eh-ios-install-heading h2{margin:0 0 5px}.eh-ios-install-heading p{margin:0}
+.eh-ios-install-guide ol{padding-inline-start:22px;display:grid;gap:10px}.eh-ios-install-guide>.eh-btn{width:100%;min-height:44px}
+html[data-app-display="standalone"] body{min-height:100dvh}
+html[data-app-display="standalone"] .eh-login-page{min-height:100dvh}
+html[data-app-display="standalone"] .eh-login-header{padding-top:env(safe-area-inset-top);box-sizing:content-box}
+html[data-app-display="standalone"] .eh-login-footer{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+@media(max-width:900px){
+ :root[data-app-display="standalone"] body #dashboardShell .topbar{min-height:calc(54px + env(safe-area-inset-top))!important;padding-top:calc(6px + env(safe-area-inset-top))!important;padding-left:max(8px,env(safe-area-inset-left))!important;padding-right:max(8px,env(safe-area-inset-right))!important}
+ :root[data-app-display="standalone"] body #dashboardShell .main-column{padding-top:calc(66px + env(safe-area-inset-top))!important}
+ :root[data-app-display="standalone"] body #dashboardShell #pageContent{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}
+ :root[data-app-display="standalone"] body #sidebar{padding-top:env(safe-area-inset-top)!important;padding-bottom:env(safe-area-inset-bottom)!important}
+ html[data-app-display="standalone"] :is(input,textarea,select){font-size:16px}
+}

@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "EsportsHub",
+  "short_name": "EsportsHub",
+  "description": "Your esports team, in sync.",
+  "start_url": "./index.html#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1e152d",
+  "theme_color": "#1e152d",
+  "icons": [
+    {
+      "src": "assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
