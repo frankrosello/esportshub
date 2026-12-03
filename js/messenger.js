@@ -22,7 +22,7 @@ const threadSearch=el('input','im-history-search');threadSearch.type='search';th
 const transcript=el('div','im-transcript');transcript.setAttribute('role','log');transcript.setAttribute('aria-label','Conversation');transcript.setAttribute('aria-live','polite');transcript.setAttribute('aria-relevant','additions');
 const status=el('p','im-status');status.setAttribute('role','status');const form=el('form','im-composer'),text=el('textarea');text.rows=1;text.classList.add('eh-chat-input');text.maxLength=4000;text.placeholder='Write a Message…';text.setAttribute('aria-label','Message');const gifPreview=el('div','im-gif-draft');gifPreview.hidden=true;const gifButton=el('button','eh-icon-action im-insert-gif','GIF');gifButton.type='button';gifButton.title='Insert GIF';gifButton.setAttribute('aria-label','Insert GIF');const composeActions=el('div','im-composer-actions'),emoji=iconButton('Insert Emoji','emoji'),hint=el('small','eh-muted','Enter to Send · Shift+Enter for a New Line'),send=el('button','eh-btn hud-primary','Send');send.type='submit';const composeRow=el('div','eh-chat-compose-row'),attach=el('div','eh-chat-attachments');attach.append(emoji,gifButton);composeRow.append(attach,text,send);form.classList.add('eh-chat-composer');form.append(gifPreview,composeRow,hint);send.setAttribute('aria-label','Send Message');window.EsportsHubComposer?.mount(text);
 const empty=el('div','im-empty'),emptyIcon=el('span','im-empty-symbol');emptyIcon.setAttribute('aria-hidden','true');emptyIcon.innerHTML="<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\" aria-hidden=\"true\" data-slot=\"icon\">\n  <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155\"/>\n</svg>\n";empty.append(emptyIcon,el('h2','','Pick a Buddy. Say Hello.'),el('p','eh-muted','Start a conversation with a teammate. They can read it and reply when they return.'));
-thread.append(threadHead,threadSearch,transcript,status,form,empty);layout.append(aside,thread);panel.append(layout);add.onclick=()=>{layout.classList.remove('im-thread-open');search.focus();};back.onclick=()=>{layout.classList.remove('im-thread-open');search.focus();};
+thread.append(threadHead,threadSearch,transcript,status,form,empty);layout.append(aside,thread);panel.append(layout);add.onclick=()=>{layout.classList.remove('im-thread-open');search.focus();};back.onclick=()=>{layout.classList.remove('im-thread-open');if(!matchMedia('(max-width:900px)').matches)search.focus();};
 function avatar(peer){const a=el('span','im-avatar',peer.name.slice(0,2).toUpperCase());a.setAttribute('aria-hidden','true');const imageUrl=peer.image_url||(peer.id===owner()?window.Clerk?.user?.imageUrl:null)||cachedProfile(peer.id)?.image_url||(s.teamMembers||[]).find(p=>String(p.user_id||p.id)===String(peer.id))?.image_url;if(imageUrl&&trustedAvatar(imageUrl)){const img=document.createElement('img');img.src=imageUrl;img.alt='';img.referrerPolicy='no-referrer';img.loading='lazy';img.onerror=()=>{img.remove();a.prepend(document.createTextNode(peer.name.slice(0,2).toUpperCase()));};a.replaceChildren(img);}const dot=el('span','im-presence is-'+peer.presence);a.append(dot);return a;}
 function profileButton(peer,label='',className='im-profile-link'){
  const button=el('button',className,label);button.type='button';button.dataset.profile=peer.id;button.dataset.name=peer.name||'Member';button.dataset.role='player';button.setAttribute('aria-label','View '+(peer.name||'Member')+' Profile');button.onclick=()=>{friendDialog?.close();if($('profileDialog')?.open)$('profileDialog').close();};return button;
@@ -76,7 +76,7 @@ function drawMessages(force=false,prepend=false){
   transcript.append(row);
  }
  if(!count)transcript.append(el('p','im-empty-history eh-muted',query?'No messages match your search.':data?.peer?.group?'Welcome to your team chat. Send a message to start the conversation.':'This is the start of your conversation. Say hello.'));
- if(prepend)transcript.scrollTop=oldTop+transcript.scrollHeight-oldHeight;else if(force||nearBottom)transcript.scrollTop=transcript.scrollHeight;
+ if(prepend)transcript.scrollTop=oldTop+transcript.scrollHeight-oldHeight;else if(force||nearBottom){stickToBottom=true;transcript.scrollTop=transcript.scrollHeight;}else transcript.scrollTop=oldTop;
 }
 async function select(id){
  if(peerId){drafts.set(peerId,text.value);gifDrafts.set(peerId,{upload:selectedGif,provider:selectedGiphy});}gifDialog?.close();clearGifUrls();peerId=id;const gifDraft=gifDrafts.get(id);selectedGif=gifDraft?.upload||'';selectedGiphy=gifDraft?.provider||null;drawGifDraft();generation++;const g=generation;data=null;messages=[];nextBefore=null;historyVersion='';text.value=drafts.get(id)||'';window.EsportsHubComposer?.resize(text);threadSearch.value='';layout.classList.add('im-thread-open');empty.hidden=true;membersButton.hidden=true;favorite.hidden=block.hidden=true;drawContacts();status.textContent='Opening Conversation…';thread.classList.add('has-conversation');identity.replaceChildren(el('h2','','Loading…'));form.hidden=true;transcript.replaceChildren();
@@ -120,7 +120,27 @@ async function openFriends(fromMessages=false){
 
 function friendsChanged(){friendCounts.delete(friendKey(owner()));if($('profileDialog')?.open&&$('profileDialog').dataset.profileUser===owner())void renderFriendCount(owner());}
 
-function fitHeight(){if(s.currentPage!=='messages'||panel.classList.contains('hidden'))return;const top=layout.getBoundingClientRect().top;const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;layout.style.setProperty('--im-viewport-height',Math.max(0,Math.floor(bottom-top))+'px');}
+let fitFrame=0,stickToBottom=true;
+function fitHeight(){cancelAnimationFrame(fitFrame);fitFrame=requestAnimationFrame(()=>{
+ const active=s.currentPage==='messages'&&!panel.classList.contains('hidden');
+ const mobile=matchMedia('(max-width:900px)').matches;
+ document.documentElement.classList.toggle('eh-mobile-messages',active&&mobile);
+ if(!active)return;
+ const viewport=window.visualViewport,offset=viewport?.offsetTop||0,height=viewport?.height||window.innerHeight;
+ const shellTop=document.querySelector('#dashboardShell .topbar')?.getBoundingClientRect().height||54;
+ if(mobile){
+  layout.style.setProperty('--im-mobile-top',Math.round(offset+shellTop)+'px');
+  layout.style.setProperty('--im-viewport-height',Math.max(0,Math.floor(height-shellTop))+'px');
+ }else{
+  layout.style.setProperty('--im-viewport-height',Math.max(0,Math.floor(offset+height-layout.getBoundingClientRect().top))+'px');
+ }
+ if(stickToBottom)transcript.scrollTop=transcript.scrollHeight;
+ });}
+transcript.addEventListener('scroll',()=>{stickToBottom=transcript.scrollHeight-transcript.clientHeight-transcript.scrollTop<80;},{passive:true});
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(stickToBottom)transcript.scrollTop=transcript.scrollHeight;}).observe(transcript);
+panel.addEventListener('focusin',fitHeight);
+panel.addEventListener('focusout',fitHeight);
+document.addEventListener('eh-page-changed',fitHeight);
 window.addEventListener('resize',fitHeight);window.visualViewport?.addEventListener('resize',fitHeight);window.visualViewport?.addEventListener('scroll',fitHeight);
 function enter(){
  const next=owner()?owner()+'|'+activeViewRole:'';if(next!==scope){friendDialog?.close();gifDialog?.close();clearGifUrls();gifDrafts.clear();selectedGif='';selectedGiphy=null;drawGifDraft();scope=next;generation++;peerId='';data=null;messages=[];people=[];conversations=[];drafts.clear();readCursors.clear();loadQueue();outbox.forEach(m=>m.sending=false);drawContacts();thread.classList.remove('has-conversation');layout.classList.remove('im-thread-open');badgeUpdate(0);}
