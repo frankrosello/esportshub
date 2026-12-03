@@ -961,16 +961,16 @@ function renderFaceitRoundTable(board,teamFilter='all',expanded=false){
  const priority=['Eliminations','Assists','Deaths','Hero Damage','Healing','Final Blows','Kills','Damage Mitigated','Heroes','Ultimates Used'];
  const ranked=[...allColumns].sort((a,b)=>(priority.includes(a.label)?priority.indexOf(a.label):99)-(priority.includes(b.label)?priority.indexOf(b.label):99));
  const columns=expanded?ranked:ranked.slice(0,5),short={'Eliminations':'E','Assists':'A','Deaths':'D','Hero Damage':'DMG','Healing':'HEAL','Final Blows':'FB','Kills':'K','Damage Mitigated':'MIT','Ultimates Used':'ULT'};
- for(const label of ['Player',...columns.map(c=>c.label)]){const th=schEl('th','',short[label]||label);th.scope='col';th.title=label;th.setAttribute('aria-label',label);header.append(th);}head.append(header);table.append(head);
+ table.className='eh-faceit-comparison-table'+(expanded?' is-expanded':'');table.style.setProperty('--faceit-column-count',String(columns.length));for(const label of ['Player',...columns.map(c=>c.label)]){const th=schEl('th','',short[label]||label);th.scope='col';th.title=label;th.setAttribute('aria-label',label);header.append(th);}head.append(header);table.append(head);
  for(const team of teams){
-  const body=document.createElement('tbody'),section=document.createElement('tr'),cell=schEl('th','',faceitReadable(team.name,team.is_own?'Your Team':'Opponent'));cell.colSpan=1+columns.length;cell.scope='rowgroup';section.className='eh-faceit-scoreboard-team';section.append(cell);body.append(section);
+  const body=document.createElement('tbody'),section=document.createElement('tr'),cell=schEl('th','');body.dataset.side=team.is_own?'own':'opponent';const band=schEl('div','eh-faceit-team-band');band.append(schEl('strong','',faceitReadable(team.name,team.is_own?'Your Team':'Opponent')),schEl('small','eh-muted',(team.players||[]).length+' Players'));cell.append(band);cell.colSpan=1+columns.length;cell.scope='rowgroup';section.className='eh-faceit-scoreboard-team';section.append(cell);body.append(section);
   for(const p of team.players||[]){
-   const row=document.createElement('tr'),name=schEl('td','eh-faceit-player-cell'),nickname=faceitReadable(p.nickname,'Unnamed Player');
-   if(p.user_id&&!guestOnly()){const link=schEl('button','eh-btn tiny eh-faceit-scoreboard-player',nickname);link.type='button';link.dataset.profile=p.user_id;link.dataset.name=nickname;link.dataset.role='player';name.append(link);}else name.append(schEl('strong','',nickname));
+   const row=document.createElement('tr'),name=schEl('td','eh-faceit-player-cell'),playerIdentity=schEl('div','eh-faceit-player-identity'),nickname=faceitReadable(p.nickname,'Unnamed Player');
+   if(p.user_id&&!guestOnly()){const link=schEl('button','eh-btn tiny eh-faceit-scoreboard-player',nickname);link.type='button';link.dataset.profile=p.user_id;link.dataset.name=nickname;link.dataset.role='player';playerIdentity.append(link);}else playerIdentity.append(schEl('strong','',nickname));name.append(playerIdentity);
    const game=(p.account?.games||[]).find(g=>g.game==='ow2')||(p.account?.games||[]).find(g=>g.level!=null),level=p.match_skill_level??game?.level;
-   if(level!=null){const badge=schEl('small','eh-faceit-inline-level','LVL '+level);badge.title=p.match_skill_level!=null?'Level At Match':'Latest Cached Level · '+faceitGameName(game.game);name.append(badge);}
+   if(level!=null){const badge=schEl('small','eh-faceit-inline-level','LVL '+level);badge.title=p.match_skill_level!=null?'Level At Match':'Latest Cached Level · '+faceitGameName(game.game);playerIdentity.append(badge);}
    row.append(name);const values=new Map((p.stats||[]).map(([k,v])=>[norm(k),v]));
-   for(const col of columns){let v;for(const k of col.keys)if(values.has(k)){v=values.get(k);break;}const display=faceitReadable(v);const td=schEl('td','',display);td.title=col.label+': '+display;row.append(td);}body.append(row);
+   for(const col of columns){let v;for(const k of col.keys)if(values.has(k)){v=values.get(k);break;}const display=faceitReadable(v);const td=schEl('td','',display);td.title=col.label+': '+display;td.classList.toggle('is-unavailable',display==='—');row.append(td);}body.append(row);
   }table.append(body);
  }
  wrap.append(table);if(!teams.length)wrap.append(schEl('p','eh-muted','No published player statistics for this team.'));return wrap;
@@ -990,7 +990,7 @@ function openFaceitPlayerStats(event,team){
   const series=d.series_score||{team_score:event.team_score,opponent_score:event.opponent_score};
   const seriesScore=series.team_score!=null&&series.opponent_score!=null?series.team_score+' – '+series.opponent_score:'Score unavailable';
   const summary=schEl('section','eh-panel eh-faceit-series-summary');
-  summary.append(schEl('strong','',''+team.name),schEl('strong','eh-faceit-series-score',seriesScore),schEl('strong','',event.opponent||'Opponent'));
+  const ownTeam=schEl('div','eh-faceit-series-team is-own'),opposingTeam=schEl('div','eh-faceit-series-team is-opponent'),seriesCenter=schEl('div','eh-faceit-series-center');ownTeam.append(schEl('small','eh-muted','Your Team'),schEl('strong','',team.name));opposingTeam.append(schEl('small','eh-muted','Opponent'),schEl('strong','',event.opponent||'Opponent'));seriesCenter.append(schEl('small','eh-muted','Series Score'),schEl('strong','eh-faceit-series-score',seriesScore));summary.append(ownTeam,seriesCenter,opposingTeam);
   content.append(summary);if(toolbar.childElementCount){const tools=document.createElement('details');tools.className='eh-faceit-scoreboard-tools';tools.append(schEl('summary','','Match Actions'),toolbar);content.append(tools);}
   const boards=Array.isArray(d.scoreboards)?d.scoreboards:[];
   const maps=Array.isArray(d.map_results)?d.map_results:[];
@@ -1001,7 +1001,7 @@ function openFaceitPlayerStats(event,team){
    const scored=map.team_score!=null&&map.opponent_score!=null,win=scored?map.team_score>map.opponent_score?'W':map.team_score<map.opponent_score?'L':'D':'';
    const tile=schEl('button','eh-faceit-map-tile', '');tile.type='button';
    tile.append(schEl('strong','',faceitReadable(map.map,'Map '+map.number)),schEl('span','eh-faceit-map-score',scored?map.team_score+' – '+map.opponent_score:'—'));
-   if(win)tile.append(schEl('span','eh-faceit-map-outcome',win));
+   if(win){tile.dataset.outcome=win;tile.append(schEl('span','eh-faceit-map-outcome',win));}
    const found=boards.findIndex(b=>Number(b.map_number)===Number(map.number));
    if(found>=0)tile.onclick=()=>{selectedRound=found;renderRound();};else{tile.disabled=true;tile.title='No published player statistics for this map';}
    tile.dataset.map=String(map.number);mapStrip.append(tile);
@@ -1013,13 +1013,13 @@ function openFaceitPlayerStats(event,team){
   const roundLabel=b=>{const n=b.map_number||b.round||b.index,label=faceitReadable(b.map,'Map '+n);return (label==='Map '+n?label:'Map '+n+' · '+label)+' · Round entry '+b.index;};
   for(const [i,b] of boards.entries())select.append(new Option(roundLabel(b),String(i)));
   const prev=schEl('button','eh-btn tiny','‹'),next=schEl('button','eh-btn tiny','›');prev.setAttribute('aria-label','Previous Round');next.setAttribute('aria-label','Next Round');prev.type=next.type='button';prev.onclick=()=>{selectedRound--;renderRound();};next.onclick=()=>{selectedRound++;renderRound();};select.onchange=()=>{selectedRound=Number(select.value);renderRound();};
-  if(boards.length)selector.append(prev,select,next);const filters=schEl('div','eh-faceit-scoreboard-filters'),teamSelect=document.createElement('select'),statsToggle=schEl('button','eh-btn tiny','More Stats');teamSelect.setAttribute('aria-label','Choose Team');for(const [v,t] of [['own','Your Team'],['opponent','Opponent'],['all','Both Teams']])teamSelect.append(new Option(t,v));teamSelect.value=teamFilter;teamSelect.onchange=()=>{teamFilter=teamSelect.value;renderRound();};statsToggle.type='button';statsToggle.onclick=()=>{expanded=!expanded;renderRound();};filters.append(teamSelect,statsToggle);if(boards.length)roundBox.insertBefore(filters,detail);
+  if(boards.length)selector.append(prev,select,next);const filters=schEl('div','eh-faceit-scoreboard-filters'),teamTabs=schEl('div','eh-faceit-team-tabs'),statsToggle=schEl('button','eh-btn tiny','More Stats');teamTabs.setAttribute('role','group');teamTabs.setAttribute('aria-label','Choose Team');for(const [v,t] of [['own','Your Team'],['opponent','Opponent'],['all','Both']]){const tab=schEl('button','eh-btn tiny',t);tab.type='button';tab.dataset.teamFilter=v;tab.onclick=()=>{teamFilter=v;renderRound();};teamTabs.append(tab);}statsToggle.type='button';statsToggle.onclick=()=>{expanded=!expanded;renderRound();};filters.append(teamTabs,statsToggle);if(boards.length)roundBox.insertBefore(filters,detail);
   function renderRound(){
    detail.replaceChildren();
    if(!boards.length){detail.append(schEl('p','eh-muted','Map results are available, but no per-round player statistics have been published.'));return;}
    selectedRound=Math.max(0,Math.min(boards.length-1,selectedRound));select.value=String(selectedRound);prev.disabled=selectedRound===0;next.disabled=selectedRound===boards.length-1;
    const b=boards[selectedRound];for(const tile of mapStrip.children)tile.setAttribute('aria-pressed',String(Number(tile.dataset.map)===Number(b.map_number)));
-   statsToggle.textContent=expanded?'Fewer Stats':'More Stats';statsToggle.setAttribute('aria-pressed',String(expanded));detail.append(renderFaceitRoundTable(b,teamFilter,expanded),schEl('small','eh-muted','Published Round Stats · — = Unavailable'));
+   for(const tab of teamTabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.teamFilter===teamFilter));statsToggle.textContent=expanded?'Fewer Stats':'More Stats';statsToggle.setAttribute('aria-pressed',String(expanded));const caption=schEl('div','eh-faceit-round-caption');caption.append(schEl('strong','',faceitReadable(b.map,'Map '+(b.map_number||b.index))),schEl('small','eh-muted','Round '+(selectedRound+1)+' of '+boards.length));detail.append(caption,renderFaceitRoundTable(b,teamFilter,expanded),schEl('small','eh-muted','Published Round Stats · — = Unavailable'));
   }
   renderRound();
  }
