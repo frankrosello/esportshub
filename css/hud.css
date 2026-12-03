@@ -2219,3 +2219,28 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root body dialog.eh-mobile-fullscreen :is(input:not([type=checkbox]):not([type=radio]),textarea,select){font-size:16px!important}
  :root body dialog.eh-mobile-fullscreen.eh-faceit-scoreboard>header{position:static!important}
 }
+
+
+/* Mobile chat: keep the workspace inside the visible keyboard-adjusted viewport. */
+@media(max-width:900px){
+ html.eh-mobile-messages,html.eh-mobile-messages body{overflow:hidden!important;overscroll-behavior:none}
+ html.eh-mobile-messages #dashboardShell :is(.main-column,#pageContent){overflow:hidden!important}
+ :root.eh-mobile-messages body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  position:fixed!important;inset:var(--im-mobile-top,54px) 0 auto!important;
+  height:var(--im-viewport-height,calc(100dvh - 54px))!important;
+  min-height:0!important;max-height:none!important;box-sizing:border-box;z-index:60;
+ }
+ :root body #dashboardShell #pageContent .im-layout :is(input,textarea),
+ :root body #dashboardShell #pageContent .im-layout .eh-chat-composer textarea.eh-chat-input{
+  font-size:16px!important;line-height:22px!important;
+ }
+ #dashboardShell .im-layout .im-thread{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+ #dashboardShell .im-layout .im-thread:has(.im-status:empty){grid-template-rows:auto auto minmax(0,1fr) auto}
+ #dashboardShell .im-layout .im-thread .im-transcript{
+  display:flex;flex-direction:column;min-height:0;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-gutter:auto;overflow-anchor:none;
+ }
+ #dashboardShell .im-layout .im-transcript>*{flex:0 0 auto}
+ #dashboardShell .im-layout .im-transcript::before{content:"";flex:1 0 0px;min-height:0}
+ #dashboardShell .im-layout .im-composer{min-height:0;max-height:45%;overflow-y:auto}
+}
