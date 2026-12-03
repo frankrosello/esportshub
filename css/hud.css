@@ -2091,3 +2091,52 @@ html[data-app-display="standalone"] .eh-login-footer{padding-bottom:calc(20px + 
  :root[data-app-display="standalone"] body #sidebar{padding-top:env(safe-area-inset-top)!important;padding-bottom:env(safe-area-inset-bottom)!important}
  html[data-app-display="standalone"] :is(input,textarea,select){font-size:16px}
 }
+
+
+/* Unified communication surfaces: native EsportsHub palette, spacing and controls. */
+#dashboardShell .im-layout,#dashboardShell .hud-concern-workspace{border:1px solid var(--border)!important;background:var(--surface)!important;box-shadow:none!important;border-radius:0!important}
+#dashboardShell :is(.im-buddies,.im-thread,.hud-concern-library,.hud-concern-detail){background:var(--surface);min-width:0}
+#dashboardShell :is(.im-buddies-heading,.im-thread-heading,.hud-concern-library-heading,.eh-conversation-thread>.eh-row){min-height:54px!important;padding:10px 14px!important;background:var(--surface)!important;border-bottom:1px solid var(--border)}
+#dashboardShell :is(.im-buddies-heading,.im-thread-heading,.hud-concern-library-heading,.eh-conversation-thread>.eh-row) h2{font-size:16px!important;letter-spacing:0!important;line-height:1.25!important;margin:0!important}
+#dashboardShell .im-message,#concerns .eh-chat-concern-message{border:1px solid var(--border)!important;border-left:2px solid var(--border)!important;background:var(--bg)!important;border-radius:0!important;margin:8px 0!important;padding:10px 12px!important;box-sizing:border-box}
+#dashboardShell .im-message.is-mine{border-left-color:var(--hud-highlight)!important;background:color-mix(in srgb,var(--hud-highlight) 8%,var(--bg))!important}
+#dashboardShell .im-message-content{line-height:1.55;margin-top:5px;margin-bottom:0;overflow-wrap:anywhere}
+#concerns .eh-chat-concern-message-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+#concerns .eh-chat-concern-message-head strong{font-size:13px}
+#concerns .eh-chat-concern-message-head small{font-size:10px;text-align:right}
+#concerns .eh-chat-concern-message .eh-rich-notes>*:first-child{margin-top:0}
+#concerns .eh-chat-concern-message .eh-rich-notes>*:last-child{margin-bottom:0}
+#dashboardShell .im-contact-search,#dashboardShell .im-history-search,#concerns .eh-concern-toolbar input{min-height:36px!important;font-size:13px!important}
+#dashboardShell .im-contact-search,#dashboardShell .im-history-search{margin-block:8px!important}
+#dashboardShell .eh-chat-composer{margin:0!important;padding:8px 12px max(8px,env(safe-area-inset-bottom))!important;flex:none;border-top:1px solid var(--border);background:var(--surface)!important;min-width:0}
+.eh-chat-compose-row{display:flex;align-items:flex-end;gap:6px;min-width:0}
+.eh-chat-attachments{display:flex;align-items:center;gap:3px;flex:none;padding-bottom:2px}
+.eh-chat-attachments button{min-width:32px!important;min-height:36px!important;width:32px!important;flex:none}
+:root body #dashboardShell .eh-chat-composer textarea.eh-chat-input{flex:1;min-width:0!important;width:0!important;height:auto!important;min-height:0!important;max-height:140px!important;box-sizing:border-box;padding:8px 10px!important;margin:0!important;resize:none;font:400 14px/20px 'Bai Jamjuree',sans-serif!important;overflow-y:hidden}
+.eh-chat-compose-row>.eh-btn{flex:none;min-height:38px!important;min-width:56px;padding:7px 10px!important}
+.eh-chat-composer>small{display:block;margin-top:4px;font-size:10px;line-height:1.15}
+#dashboardShell .im-status:empty{display:none}
+:root body :is(#dashboardShell,dialog) .eh-chat-rich-composer{display:grid;min-width:0;background:var(--bg)!important;margin:0!important}
+:root body :is(#dashboardShell,dialog) .eh-chat-rich-composer .eh-chat-rich-input[contenteditable]{min-height:36px!important;max-height:132px!important;height:auto!important;overflow-y:auto;padding:8px 10px!important;font-size:14px;line-height:20px;box-sizing:border-box;overflow-wrap:anywhere;white-space:pre-wrap}
+.eh-chat-rich-input>*{margin-block:0!important}
+.eh-chat-rich-input:empty:before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
+.eh-chat-format-tools{min-width:0;border-top:1px solid var(--border);font-size:11px}
+.eh-chat-format-tools>summary{cursor:pointer;padding:5px 8px;color:var(--muted)}
+.eh-chat-format-tools .eh-word-toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:4px!important}
+.eh-chat-format-tools .eh-document-count{padding:4px 8px;font-size:10px}
+#concerns .hud-concern-reply{padding:8px 12px max(8px,env(safe-area-inset-bottom))!important;max-height:45%;background:var(--surface)}
+.eh-concern-chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;margin:0!important}
+.eh-concern-chat-form>.eh-btn{min-height:38px;align-self:start}
+.eh-concern-chat-form>[role=status]{grid-column:1/-1;font-size:11px;margin:0}
+.eh-concern-chat-form>[role=status]:empty{display:none}
+@media(max-width:900px){
+ #dashboardShell :is(.im-thread-heading,.hud-concern-library-heading,.eh-conversation-thread>.eh-row){min-height:48px!important;padding:8px 10px!important}
+ #dashboardShell :is(.im-transcript,.hud-concern-detail .eh-conversation-thread>[data-thread]){padding:0 10px 8px!important}
+ #dashboardShell .im-message,#concerns .eh-chat-concern-message{padding:8px 9px!important;margin:6px 0!important}
+ #dashboardShell .eh-chat-composer{padding:6px 8px max(6px,env(safe-area-inset-bottom))!important}
+ #dashboardShell .eh-chat-composer>small{display:none}
+ :root body #dashboardShell .eh-chat-composer textarea.eh-chat-input,:root body :is(#dashboardShell,dialog) .eh-chat-rich-composer .eh-chat-rich-input[contenteditable]{font-size:16px!important}
+ .eh-chat-compose-row>.eh-btn{min-height:40px!important;min-width:48px;padding:6px 8px!important}
+ .eh-chat-attachments button{min-height:40px!important}
+ #concerns .hud-concern-reply{padding:6px 8px max(6px,env(safe-area-inset-bottom))!important}
+}
