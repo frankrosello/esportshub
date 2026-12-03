@@ -2219,3 +2219,19 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root body dialog.eh-mobile-fullscreen :is(input:not([type=checkbox]):not([type=radio]),textarea,select){font-size:16px!important}
  :root body dialog.eh-mobile-fullscreen.eh-faceit-scoreboard>header{position:static!important}
 }
+
+
+/* iPhone-specific safe areas, including installed Home Screen mode. */
+@media(max-width:900px){
+ :root[data-iphone=true]{--eh-iphone-safe-top:env(safe-area-inset-top,0px);--eh-iphone-header-base:54px}
+ :root[data-iphone=true][data-app-display=standalone]{--eh-iphone-safe-top:max(env(safe-area-inset-top,0px),20px)}
+ :root[data-iphone=true] body #dashboardShell .topbar{top:0!important;min-height:calc(var(--eh-iphone-header-base) + var(--eh-iphone-safe-top))!important;height:auto!important;padding-top:calc(var(--eh-iphone-safe-top) + 6px)!important;padding-bottom:6px!important;box-sizing:border-box!important}
+ :root[data-iphone=true] body #dashboardShell .main-column{padding-top:var(--eh-iphone-header-height,calc(var(--eh-iphone-header-base) + var(--eh-iphone-safe-top)))!important}
+ :root[data-iphone=true] body #dashboardShell #sidebar{box-sizing:border-box!important;padding-top:calc(var(--eh-iphone-safe-top) + 8px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
+ :root[data-iphone=true] body #dashboardShell #closeMobileNav{top:calc(var(--eh-iphone-safe-top) + 12px)!important}
+ :root[data-iphone=true] .eh-login-header{padding-top:var(--eh-iphone-safe-top)!important}
+ :root[data-iphone=true] .eh-support-chat-page{top:calc(var(--eh-iphone-header-height,calc(54px + var(--eh-iphone-safe-top))) + 4px)!important}
+}
+@media(max-width:700px){
+ :root[data-iphone=true] body dialog.eh-mobile-fullscreen:modal{padding-top:calc(12px + var(--eh-iphone-safe-top))!important}
+}
