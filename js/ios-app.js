@@ -3,6 +3,8 @@
  const standalone=()=>window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const root=document.documentElement;
+ const iphone=/iPhone|iPod/i.test(navigator.userAgent);
+ if(iphone){root.dataset.iphone='true';const measure=()=>{const header=document.querySelector('#dashboardShell .topbar');if(header&&header.getBoundingClientRect().height>0){const value=Math.ceil(header.getBoundingClientRect().height)+'px';if(root.style.getPropertyValue('--eh-iphone-header-height')!==value)root.style.setProperty('--eh-iphone-header-height',value);}};const watch=()=>{const header=document.querySelector('#dashboardShell .topbar');if(header&&typeof ResizeObserver==='function')new ResizeObserver(measure).observe(header);measure();};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();window.addEventListener('resize',measure);window.addEventListener('pageshow',measure);document.addEventListener('eh-page-changed',()=>requestAnimationFrame(measure));}
  function mode(){root.dataset.appDisplay=standalone()?'standalone':'browser';}
  mode();
  window.addEventListener('pageshow',mode);
