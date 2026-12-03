@@ -2260,3 +2260,27 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  #dashboardShell .im-layout .im-transcript::before{content:"";flex:1 0 0px;min-height:0}
  #dashboardShell .im-layout .im-composer{min-height:0;max-height:45%;overflow-y:auto}
 }
+
+
+/* Keep the chat composer clear of mobile browser chrome and the home indicator.
+   The CSS dynamic viewport is a second upper bound when visualViewport lags. */
+@media(max-width:900px){
+ :root.eh-mobile-messages body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  --im-browser-gap: max(8px, env(safe-area-inset-bottom,0px));
+  height: max(0px,calc(min(var(--im-viewport-height,100dvh),100dvh - var(--im-mobile-top,54px)) - var(--im-browser-gap)))!important;
+  max-height: max(0px,calc(100dvh - var(--im-mobile-top,54px) - var(--im-browser-gap)))!important;
+  margin:0!important;
+  padding:0!important;
+ }
+ :root.eh-mobile-messages[data-iphone=true]:not([data-app-display=standalone]) body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  /* Safari's floating bottom bar can overlap its reported visible area. */
+  --im-browser-gap:max(16px,env(safe-area-inset-bottom,0px));
+ }
+ :root.eh-mobile-messages body #dashboardShell .im-layout .im-thread{
+  min-height:0;max-height:100%;box-sizing:border-box;
+ }
+ :root.eh-mobile-messages body #dashboardShell .im-layout .im-composer{
+  max-height:45%;min-height:0;box-sizing:border-box;
+  padding-bottom:8px!important;
+ }
+}
