@@ -2319,6 +2319,13 @@ document.addEventListener('click',event=>{const button=event.target.closest('[da
 document.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)&&event.target.matches('[data-map-notes][role=button]')){event.preventDefault();openMapNotes(event.target.dataset.mapNotes);}});
 function addComposerFields(form,kind,item={}){if(!form)return;if(kind==='events'){if(form.elements.durationMinutes)return;const label=schEl('label','','Duration (Minutes)'),input=document.createElement('input');input.type='number';input.name='durationMinutes';input.min='15';input.max='720';input.placeholder='Optional · 15–720';input.value=item.duration_minutes||'';label.append(input);(form.querySelector('textarea')?.closest('label')||form.querySelector('.eh-word-processor')||form.querySelector('textarea'))?.before(label);return;}if(form.elements.category)return;const label=schEl('label','','Category'),category=document.createElement('select');category.name='category';for(const [value,title]of Object.entries(noteCategories)){const option=schEl('option','',title);option.value=value;category.append(option);}category.value=noteCategoryKey(item.category);label.append(category);const opponentLabel=schEl('label','','Scouting Opponent'),opponent=document.createElement('input');opponent.name='scoutingOpponent';opponent.maxLength=100;opponent.placeholder='Team or opponent name';opponent.value=item.scouting_opponent||'';opponentLabel.append(opponent);opponentLabel.hidden=category.value!=='scouting';category.onchange=()=>opponentLabel.hidden=category.value!=='scouting';(form.querySelector('textarea')?.closest('label')||form.querySelector('.eh-word-processor')||form.querySelector('textarea'))?.before(label,opponentLabel);addNoteTacticsFields(form,item,category);}
 addComposerFields($('eventForm'),'events');addComposerFields($('reportForm'),'reports');
+function latestPlayedFaceitRecord(current,history){
+ const played=r=>r&&r.wins!=null&&r.losses!=null&&[r.wins,r.losses,r.draws??0].every(v=>Number.isFinite(Number(v))&&Number(v)>=0)&&Number(r.wins)+Number(r.losses)+Number(r.draws??0)>0;
+ const seasonNumber=r=>Number(r?.season)||Number(String(r?.label||'').match(/\b(?:s|season\s*)(\d+)\b/i)?.[1]||0);
+ const saved=(Array.isArray(history)?history:[]).filter(r=>played(r)&&seasonNumber(r)>0).sort((a,b)=>seasonNumber(b)-seasonNumber(a)||String(b.end_date||'').localeCompare(String(a.end_date||'')))[0];
+ if(played(current)&&(!saved||seasonNumber(current)>=seasonNumber(saved)))return current;
+ return saved?{...saved,label:['S'+seasonNumber(saved),saved.region,saved.division].filter(Boolean).join(' '),status:'Completed'}:null;
+}
 async function loadSeasonDashboard(){
  const team=s.team;
  if(!team){if($('dashSeason')){$('dashSeason').replaceChildren();$('dashSeason').closest('article').hidden=true;}return;}
@@ -2329,17 +2336,17 @@ async function loadSeasonDashboard(){
  const scope=profileScope(),request=Symbol();box.seasonSnapshotRequest=request;box.textContent='Loading season statistics…';
  const current=()=>s.team?.id===team.id&&scope===profileScope()&&box.isConnected&&box.seasonSnapshotRequest===request;
  try{
-  const data=await overviewRead('/teams/'+encodeURIComponent(team.id)+'/season');if(!current())return;
+  const base='/teams/'+encodeURIComponent(team.id);const [data,history]=await Promise.all([overviewRead(base+'/season'),overviewRead(base+'/faceit/history').then(value=>({value,ok:true}),()=>({value:null,ok:false}))]);if(!current())return;
   const formatRecord=r=>r&&r.wins!=null&&r.losses!=null&&Number.isFinite(Number(r.wins))&&Number.isFinite(Number(r.losses))?Number(r.wins)+'–'+Number(r.losses)+(Number(r.draws)?'–'+Number(r.draws):''):'—';
   box.replaceChildren(schEl('p','eh-muted',(data.season||'Current Season')+' · '+team.name));
   const metrics=schEl('div','eh-season-metrics');
   function metric(value,label,detail){const item=schEl('div','');item.append(schEl('strong','',value),schEl('small','',label));if(detail)item.append(schEl('small','eh-muted',detail));metrics.append(item);}
   metric(formatRecord(data.neccRecord),'NECC Record',data.neccRecord?(data.season||'Current academic season'):'Provider statistics unavailable');
-  const faceit=data.faceitRecord;
-  metric(formatRecord(faceit),'FACEIT Record',faceit?[faceit.label,faceit.status,faceit.pending?'Awaiting championship link':''].filter(Boolean).join(' · '):(Object.hasOwn(data,'faceitRecord')?'No linked season':'Provider statistics unavailable'));
+  const faceit=latestPlayedFaceitRecord(data.faceitRecord,history.value?.items);
+  metric(formatRecord(faceit),'FACEIT Record',faceit?[faceit.label,faceit.status].filter(Boolean).join(' · '):history.ok?'No Played Season':'Season History Unavailable');
   metric(data.attendanceRate==null?'—':data.attendanceRate+'%','Attendance');
   metric(String(data.practiceHours||0),'Practice Hours');
-  box.append(metrics,schEl('small','eh-muted','NECC uses the current academic season. FACEIT uses the latest linked registration or competition only. Attendance excludes excused and unrecorded entries. Practice hours use scheduled durations'+(data.unknownDurations?' · '+data.unknownDurations+(data.unknownDurations===1?' session has':' sessions have')+' no duration.':'.')));
+  box.append(metrics,schEl('small','eh-muted','NECC uses the current academic season. FACEIT uses the latest season with recorded match results, not upcoming registrations. Attendance excludes excused and unrecorded entries. Practice hours use scheduled durations'+(data.unknownDurations?' · '+data.unknownDurations+(data.unknownDurations===1?' session has':' sessions have')+' no duration.':'.')));
  }catch{if(current())box.textContent='Season statistics are unavailable.';}
 }
 const moderationButton=schEl('button','eh-btn tiny','Account Restrictions');moderationButton.id='accountModeration';moderationButton.type='button';moderationButton.hidden=true;document.querySelector('[data-panel="members"]>.eh-heading').append(moderationButton);moderationButton.onclick=openAccountModeration;
