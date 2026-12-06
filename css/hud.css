@@ -2359,3 +2359,24 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root.eh-mobile-messages body #dashboardShell #pageContent .im-composer .im-gif-draft:not([hidden]){max-height:56px!important;overflow:auto!important}
  :root.eh-mobile-messages body #dashboardShell #pageContent .im-status{max-height:40px!important;overflow:auto!important}
 }
+
+/* Keyboard viewport must not be capped by the closed-keyboard small viewport.
+   Keep the chat inside the actual visible region reported by VisualViewport. */
+@media(min-width:361px) and (max-width:900px){
+ :root.eh-mobile-messages.eh-im-keyboard-open body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  --im-browser-gap:0px!important;
+  top:var(--im-mobile-top,0px)!important;
+  height:var(--im-viewport-height,100vh)!important;
+  max-height:var(--im-viewport-height,100vh)!important;
+  min-height:0!important;
+ }
+ :root.eh-mobile-messages.eh-im-keyboard-open body #dashboardShell .topbar{visibility:hidden!important}
+ :root.eh-mobile-messages.eh-im-keyboard-open body #dashboardShell #pageContent .im-thread .im-composer:not([hidden]){padding-bottom:4px!important}
+ :root.eh-mobile-messages.eh-im-keyboard-open body #dashboardShell #pageContent .im-composer textarea.eh-chat-input{max-height:72px!important}
+ :root.eh-mobile-messages.eh-im-keyboard-open body #dashboardShell #pageContent .im-thread-heading{min-height:40px!important;padding-block:4px!important}
+}
+#dashboardShell .im-transcript .im-message.im-message-continuation .im-message-content{
+ margin-top:0!important;
+}
+#dashboardShell .im-transcript .im-message.im-message-continuation{padding-top:2px!important}
+#dashboardShell .im-transcript .im-message.im-message-followed{padding-bottom:2px!important}
