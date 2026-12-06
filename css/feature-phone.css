@@ -115,3 +115,47 @@
  :root.eh-feature-chat-open body #dashboardShell .im-thread-actions .im-icon svg{width:17px;height:17px}
  :root.eh-feature-chat-open body #dashboardShell .im-thread:not(.im-search-open)>.im-history-search{display:none!important}
 }
+
+/* Keep the composer outside the scrolling transcript, regardless of hidden
+   search/status rows. Flex avoids the implicit grid-row placement bug. */
+@media(max-width:360px){
+ :root.eh-feature-chat-open body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  position:fixed!important;top:var(--im-mobile-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;
+  height:var(--im-viewport-height,100vh)!important;max-height:var(--im-viewport-height,100vh)!important;min-height:0!important;overflow:hidden!important;
+  box-sizing:border-box!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell #pageContent .im-layout.im-thread-open>.im-thread{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-heading,
+ :root.eh-feature-chat-open body #dashboardShell .im-history-search,
+ :root.eh-feature-chat-open body #dashboardShell .im-status{flex:0 0 auto!important}
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-thread .im-transcript{
+  flex:1 1 0px!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer:not([hidden]){
+  display:flex!important;flex-direction:column!important;flex:0 0 auto!important;position:relative!important;bottom:auto!important;
+  min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:4px 6px 6px!important;
+  box-sizing:border-box!important;background:var(--surface)!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer[hidden]{display:none!important}
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-compose-row{
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:3px!important;width:100%!important;min-width:0!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-attachments{
+  display:flex!important;flex:0 0 auto!important;gap:2px!important;min-width:0!important;padding:0!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-attachments button{
+  width:24px!important;min-width:24px!important;height:28px!important;padding:2px!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell #pageContent .im-layout .im-composer textarea.eh-chat-input{
+  display:block!important;flex:1 1 0px!important;width:0!important;min-width:0!important;min-height:32px!important;height:32px!important;max-height:32px!important;
+  box-sizing:border-box!important;font-size:14px!important;line-height:18px!important;padding:5px!important;overflow-y:auto!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-compose-row>.eh-btn{
+  display:inline-flex!important;flex:0 0 auto!important;min-width:42px!important;min-height:32px!important;padding:4px!important;align-items:center!important;justify-content:center!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer>small{display:none!important}
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .im-gif-draft:not([hidden]){max-height:42px!important;overflow:auto!important}
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-status{max-height:32px!important;overflow:auto!important}
+}
