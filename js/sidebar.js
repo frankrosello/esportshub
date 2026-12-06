@@ -108,14 +108,51 @@
  searchInput?.addEventListener('pointerdown',()=>{dpadSearch=true;});
  searchInput?.addEventListener('input',()=>{dpadSearch=true;});
  sidebar.addEventListener('focusout',e=>{if(e.target===searchInput&&e.relatedTarget!==searchInput)dpadSearch=false;});
- document.addEventListener('keydown',e=>{
-   if(mobile.matches&&!e.defaultPrevented&&!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!document.querySelector('dialog[open]')&&menuButton&&visible(menuButton)&&(['SoftLeft','Soft1','LeftSoftKey','LSK','SL'].includes(e.key)||['SoftLeft','Soft1'].includes(e.code))){
-     e.preventDefault();e.stopImmediatePropagation();
-     if(!e.repeat&&!drawerClosing)setMobileNav(!drawerOpen());
-     return;
+ // Legacy feature-phone soft keys may arrive as numeric codes or on keyup only.
+ const softNames={left:['softleft','soft1','leftsoftkey','lsk','sl','softkeyleft','softkey1','vk_soft_left'],right:['softright','soft2','rightsoftkey','rsk','sr','softkeyright','softkey2','vk_soft_right']};
+ function softSide(e){
+   const names=[e.key,e.code,e.keyIdentifier].map(v=>String(v||'').toLowerCase());
+   if(names.some(v=>softNames.left.includes(v)))return 'left';
+   if(names.some(v=>softNames.right.includes(v)))return 'right';
+   const numbers=[e.keyCode,e.which];
+   if(numbers.some(v=>[112,57345].includes(v))&&(!e.key||['Unidentified','F1'].includes(e.key)))return 'left';
+   if(numbers.some(v=>[113,57346].includes(v))&&(!e.key||['Unidentified','F2'].includes(e.key)))return 'right';
+   // Common legacy negative soft-key values are candidates, not device-verified.
+   if(numbers.includes(-6))return 'left';
+   if(numbers.includes(-7))return 'right';
+   return null;
+ }
+ const softPress={left:null,right:null};
+ function handleSoft(e){
+   if(!mobile.matches||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('dialog[open]')||!visible(menuButton))return;
+   const side=softSide(e);
+   if(!side)return;
+   const previous=softPress[side],now=Date.now();
+   // Do not consume native right/back behavior outside the drawer.
+   if(side==='right'&&!drawerOpen()&&!(previous&&previous.handled&&now-previous.at<1000&&e.type!=='keydown'))return;
+   if(e.defaultPrevented)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(e.type==='keyup'){
+     softPress[side]=null;
+     if(previous&&previous.handled&&now-previous.at<10000)return;
+   }else if(e.type==='keypress'){
+     if(previous&&previous.handled&&now-previous.at<1000)return;
+     softPress[side]={at:now,handled:true};
+   }else{
+     if(e.repeat)return;
+     if(previous&&previous.handled&&now-previous.at<120)return;
+     softPress[side]={at:now,handled:true};
    }
+   if(side==='left'){if(!drawerClosing)setMobileNav(!drawerOpen());}
+   else if(dpadSearch&&document.activeElement===searchInput){
+     searchInput.blur();focusNav(visible(search?.querySelector('.hud-search-toggle'))?search.querySelector('.hud-search-toggle'):sidebar.querySelector('.nav-link.active')||targets()[0]);
+   }else if(drawerOpen()){setMobileNav(false);menuButton.focus();}
+ }
+ for(const type of ['keydown','keypress','keyup'])window.addEventListener(type,handleSoft,true);
+ window.addEventListener('blur',()=>{softPress.left=softPress.right=null;});
+ document.addEventListener('keydown',e=>{
    if(!drawerOpen()||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
-   const active=document.activeElement, key=['SoftRight','Soft2','RightSoftKey','RSK','SR'].includes(e.key)?'Escape':e.key, inSearch=active===searchInput;
+   const active=document.activeElement, key=e.key, inSearch=active===searchInput;
    if((key==='Escape'||key==='BrowserBack'||key==='GoBack'||key==='Backspace')&&inSearch&&!(key==='Backspace'&&dpadSearch)){
      e.preventDefault();e.stopImmediatePropagation();
      if(dpadSearch){dpadSearch=false;searchInput.blur();focusNav(visible(search?.querySelector('.hud-search-toggle'))?search.querySelector('.hud-search-toggle'):sidebar.querySelector('.nav-link.active')||targets()[0]);}
