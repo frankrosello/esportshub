@@ -2307,3 +2307,16 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  #dashboardShell .im-transcript .im-message.im-message-continuation .im-message-state{margin-left:0!important}
  #dashboardShell .im-transcript .im-message.im-message-continuation .im-message-gif{margin-left:0!important;max-width:100%!important}
 }
+
+/* Mobile Messages directory: reveal the search input only on demand. */
+@media(max-width:900px){
+ :root body #dashboardShell #pageContent .im-buddies-heading .im-contact-search-toggle{display:inline-flex!important}
+ :root body #dashboardShell #pageContent .im-buddies:not(.im-contact-search-open)>.im-contact-search{display:none!important}
+ :root body #dashboardShell #pageContent .im-buddies.im-contact-search-open>.im-contact-search{display:block!important;flex:0 0 auto;box-sizing:border-box}
+ :root body #dashboardShell #pageContent .im-buddies-heading{flex-wrap:nowrap!important;gap:6px!important;min-width:0}
+ :root body #dashboardShell #pageContent .im-buddies-heading h2{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ :root body #dashboardShell #pageContent .im-buddies-heading .im-open-friends .im-friends-label{display:none}
+ :root body #dashboardShell #pageContent .im-buddies-heading .im-open-friends .im-friends-icon{display:block!important;width:18px;height:18px}
+ :root body #dashboardShell #pageContent .im-buddies-heading>button{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 36px;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:4px!important;box-sizing:border-box}
+ :root body #dashboardShell #pageContent .im-buddies-heading>button:focus-visible{outline:2px solid var(--hud-highlight)!important;outline-offset:-2px!important}
+}
