@@ -2380,3 +2380,33 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 }
 #dashboardShell .im-transcript .im-message.im-message-continuation{padding-top:2px!important}
 #dashboardShell .im-transcript .im-message.im-message-followed{padding-bottom:2px!important}
+
+/* Use one content column for every row in a message group. */
+#dashboardShell .im-layout .im-transcript .im-message{
+ --im-message-indent:41px;
+ min-width:0;box-sizing:border-box;
+}
+#dashboardShell .im-layout .im-transcript .im-message>header .im-profile-link{
+ gap:9px!important;
+}
+#dashboardShell .im-layout .im-transcript .im-message>header .im-avatar{
+ width:32px!important;height:32px!important;flex:0 0 32px!important;box-sizing:border-box;
+}
+#dashboardShell .im-layout .im-transcript .im-message>.im-message-content,
+#dashboardShell .im-layout .im-transcript .im-message>.im-message-state{
+ margin-left:var(--im-message-indent)!important;
+}
+#dashboardShell .im-layout .im-transcript .im-message>img.im-message-gif{
+ margin-left:var(--im-message-indent)!important;
+ max-width:min(320px,calc(100% - var(--im-message-indent)))!important;
+ box-sizing:border-box;
+}
+#dashboardShell .im-layout .im-transcript .im-message.im-message-continuation>.im-message-content{
+ margin-top:0!important;margin-bottom:0!important;
+}
+#dashboardShell .im-layout .im-transcript .im-message.im-message-followed{
+ margin-bottom:0!important;padding-bottom:1px!important;
+}
+#dashboardShell .im-layout .im-transcript .im-message.im-message-continuation{
+ margin-top:0!important;padding-top:1px!important;
+}
