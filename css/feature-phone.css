@@ -95,3 +95,23 @@
  :root body dialog[open] :is(.eh-row,header){flex-wrap:wrap;min-width:0}
  :root body dialog[open] .table-wrap,#dashboardShell .table-wrap{max-width:100%;overflow-x:auto}
 }
+
+/* Conversation view only: keep the global navigation on the contact list. */
+@media(max-width:360px){
+ :root.eh-feature-chat-open body #dashboardShell .topbar{display:none!important}
+ :root.eh-feature-chat-open body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{top:var(--im-mobile-top,0px)!important;--im-browser-gap:0px}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-heading{flex-wrap:nowrap!important;min-width:0}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-heading .im-peer{flex:1 1 0;min-width:0;overflow:hidden}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-heading .im-peer>div{min-width:0;overflow:hidden}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-heading .im-peer p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-actions{flex:0 0 auto;display:flex;flex-wrap:nowrap;gap:2px}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-actions .im-history-toggle{display:inline-flex!important}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-actions .im-icon,
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-actions .im-group-members,
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-heading>.im-icon{width:28px!important;min-width:28px!important;height:30px!important;min-height:30px!important;padding:3px!important;flex:0 0 28px;align-items:center;justify-content:center}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-actions .im-group-members:not([hidden]){display:inline-flex!important}
+ :root.eh-feature-chat-open body #dashboardShell .im-group-members .im-member-label{display:none}
+ :root.eh-feature-chat-open body #dashboardShell .im-group-members .im-member-icon{display:block!important;width:17px;height:17px}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread-actions .im-icon svg{width:17px;height:17px}
+ :root.eh-feature-chat-open body #dashboardShell .im-thread:not(.im-search-open)>.im-history-search{display:none!important}
+}
