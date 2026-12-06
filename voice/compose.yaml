@@ -1,0 +1,14 @@
+services:
+  webspeak3:
+    image: moepchi/webspeak3:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8091:8080"
+    environment:
+      PORT: "8080"
+      ALLOWED_SERVERS: "${TS_SERVER:?Set TS_SERVER}"
+      DEFAULT_SERVER: "${TS_SERVER:?Set TS_SERVER}"
+      ALLOWED_ORIGINS: "${VOICE_ORIGIN:?Set VOICE_ORIGIN}"
+      ALLOW_PRIVATE_TARGETS: "0"
+      MAX_CONNECTIONS: "40"
+      MAX_CONNECTIONS_PER_IP: "10"
