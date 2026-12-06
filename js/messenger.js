@@ -16,7 +16,31 @@ function online(){return navigator.onLine&&!window.EsportsHubMessagingTest?.offl
 async function call(path,method='GET',body){if(!online())throw TypeError('You are offline.');return api('/messenger'+path,method,body);}
 const badge=el('span','im-nav-badge');badge.hidden=true;document.querySelector('[data-screen="messages"]')?.append(badge);
 
-const layout=el('div','im-layout eh-panel'),aside=el('aside','im-buddies'),asideHead=el('header','im-buddies-heading');asideHead.append(el('h2','','Messages'));const add=iconButton('New Message','plus');const friendsButton=el('button','eh-btn tiny im-open-friends','Friends');friendsButton.type='button';friendsButton.onclick=()=>void openFriends(true);asideHead.append(friendsButton,add);const search=el('input','im-contact-search');search.type='search';search.placeholder='Find a Teammate or @Username';search.setAttribute('aria-label','Find a teammate');search.title='Guests are hidden. Enter their full username to find them, then add them to Buddies.';const buddyList=el('div','im-buddy-list');buddyList.setAttribute('aria-label','Contacts and conversations');aside.append(asideHead,search,buddyList);
+const layout=el('div','im-layout eh-panel'),aside=el('aside','im-buddies'),asideHead=el('header','im-buddies-heading');asideHead.append(el('h2','','Messages'));const add=iconButton('New Message','plus');const friendsButton=el('button','eh-btn tiny im-open-friends','Friends');friendsButton.type='button';friendsButton.onclick=()=>void openFriends(true);asideHead.append(friendsButton,add);
+ // Optional self-hosted WebSpeak3 launcher. No application credentials are passed to the gateway.
+ const voice=el('button','eh-icon-action im-icon');
+ voice.type='button';voice.title='Open voice channels';voice.setAttribute('aria-label','Open voice channels');
+ voice.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 14v3a2 2 0 0 0 2 2h2v-7H5a2 2 0 0 0-2 2Zm18 0v3a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2Z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ // Hide on browsers that cannot provide microphone capture.
+ voice.hidden=!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.AudioContext;
+ if(voice.hidden)voice.style.display='none';
+ voice.onclick=async()=>{
+   if(!window.Clerk?.session)return;
+   const popup=window.open('about:blank','_blank');
+   if(!popup){window.alert('Allow popups to open the voice client.');return;}
+   popup.opener=null;
+   try{
+     const response=await fetch(new URL('voice/config.json',document.baseURI),{cache:'no-store',credentials:'same-origin',redirect:'error'});
+     if(!response.ok)throw Error('Voice configuration unavailable.');
+     const config=await response.json();
+     if(config.enabled!==true||!config.gateway)throw Error('Voice channels are not configured yet.');
+     const url=new URL(config.gateway);
+     if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('Invalid voice gateway configuration.');
+     if(!window.Clerk?.session)throw Error('Sign in to use voice channels.');
+     popup.location.replace(url.href);
+   }catch(error){popup.close();window.alert(error.message||'Unable to open voice channels.');}
+ };
+ asideHead.insertBefore(voice,friendsButton);const search=el('input','im-contact-search');search.type='search';search.placeholder='Find a Teammate or @Username';search.setAttribute('aria-label','Find a teammate');search.title='Guests are hidden. Enter their full username to find them, then add them to Buddies.';const buddyList=el('div','im-buddy-list');buddyList.setAttribute('aria-label','Contacts and conversations');aside.append(asideHead,search,buddyList);
 const listMobile=matchMedia('(max-width:900px)');
 const contactSearchToggle=el('button','eh-icon-action im-icon im-contact-search-toggle');contactSearchToggle.type='button';contactSearchToggle.style.display='none';contactSearchToggle.title='Find a teammate';contactSearchToggle.setAttribute('aria-label','Find a teammate');contactSearchToggle.setAttribute('aria-expanded','false');search.id='imContactSearch';contactSearchToggle.setAttribute('aria-controls',search.id);contactSearchToggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5" stroke-linecap="round"/></svg>';asideHead.insertBefore(contactSearchToggle,friendsButton);
 friendsButton.setAttribute('aria-label','Friends');friendsButton.title='Friends';friendsButton.replaceChildren(el('span','im-friends-label','Friends'));friendsButton.insertAdjacentHTML('beforeend','<svg class="im-friends-icon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2H3m13-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1" stroke-linecap="round" stroke-linejoin="round"/></svg>');
