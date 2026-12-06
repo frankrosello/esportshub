@@ -339,3 +339,22 @@
   outline:2px solid var(--hud-highlight)!important;outline-offset:-2px!important;
  }
 }
+
+/* Compact screens use a narrower avatar column, identical for every message. */
+@media(max-width:360px){
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message{
+  --im-message-indent:33px;
+ }
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>header .im-profile-link{gap:7px!important}
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>header .im-avatar{
+  width:26px!important;height:26px!important;flex:0 0 26px!important;
+ }
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>.im-message-content,
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>.im-message-state{
+  margin-left:var(--im-message-indent)!important;
+ }
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>img.im-message-gif{
+  margin:4px 0 4px var(--im-message-indent)!important;
+  max-width:calc(100% - var(--im-message-indent))!important;
+ }
+}
