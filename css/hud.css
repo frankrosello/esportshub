@@ -2320,3 +2320,42 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root body #dashboardShell #pageContent .im-buddies-heading>button{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 36px;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:4px!important;box-sizing:border-box}
  :root body #dashboardShell #pageContent .im-buddies-heading>button:focus-visible{outline:2px solid var(--hud-highlight)!important;outline-offset:-2px!important}
 }
+
+/* Standard mobile conversations: keep the composer in a non-scrolling flex
+   region and conservatively bound the workspace to browser chrome. */
+@media (min-width:361px) and (max-width:900px){
+ :root.eh-mobile-messages body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  --im-browser-gap: max(8px,env(safe-area-inset-bottom,0px));
+  height: max(0px,calc(var(--im-viewport-height,100vh) - var(--im-browser-gap)))!important;
+  height: max(0px,calc(min(var(--im-viewport-height,100dvh),100dvh - var(--im-mobile-top,54px)) - var(--im-browser-gap)))!important;
+  max-height: max(0px,calc(var(--im-viewport-height,100vh) - var(--im-browser-gap)))!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+ }
+ :root.eh-mobile-messages[data-iphone=true]:not([data-app-display=standalone]) body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  --im-browser-gap:max(40px,env(safe-area-inset-bottom,0px));
+  height:max(0px,calc(min(var(--im-viewport-height,100svh),100svh - var(--im-mobile-top,54px)) - var(--im-browser-gap)))!important;
+  max-height:max(0px,calc(100svh - var(--im-mobile-top,54px) - var(--im-browser-gap)))!important;
+ }
+ :root.eh-mobile-messages[data-iphone=true][data-app-display=standalone] body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  --im-browser-gap:max(8px,env(safe-area-inset-bottom,0px));
+ }
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-layout.im-thread-open>.im-thread{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important;
+ }
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-thread-heading,
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-history-search,
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-status{flex:0 0 auto!important}
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-thread .im-transcript{
+  flex:1 1 0px!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+ }
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-thread .im-composer:not([hidden]){
+  flex:0 0 auto!important;display:flex!important;flex-direction:column!important;
+  min-height:0!important;max-height:none!important;overflow:visible!important;
+  padding:6px 10px 8px!important;margin:0!important;box-sizing:border-box!important;
+ }
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-thread .im-composer[hidden]{display:none!important}
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-composer>small{display:none!important}
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-composer .im-gif-draft:not([hidden]){max-height:56px!important;overflow:auto!important}
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-status{max-height:40px!important;overflow:auto!important}
+}
