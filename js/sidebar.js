@@ -39,8 +39,32 @@
  // Mobile drawer directional navigation. Search keeps native text editing only when entered.
  const menuButton=document.getElementById('menuButton');
  const searchInput=search?.querySelector('input');
- let dpadSearch=false, wasOpen=false;
+ let dpadSearch=false, wasOpen=false, drawerEntry=false, drawerClosing=false;
  const drawerOpen=()=>mobile.matches&&sidebar.classList.contains('open');
+ // Keep an overlay-only history entry above the current route. The portal already
+ // handles normal page history, so do not create a second page routing system.
+ const originalMobileNav=setMobileNav;
+ function closeDrawerFromHistory(){drawerEntry=false;drawerClosing=false;originalMobileNav(false);}
+ setMobileNav=function(open){
+   if(open&&mobile.matches&&!drawerOpen()){
+     if(!history.state?.ehDrawer){history.pushState({...history.state,ehDrawer:true},'',location.href);}
+     drawerEntry=true;
+   }else if(!open&&drawerEntry&&history.state?.ehDrawer&&!drawerClosing){
+     // Explicit close: remove the overlay entry, not the underlying page.
+     drawerClosing=true;originalMobileNav(false);history.back();return;
+   }
+   originalMobileNav(open);
+ };
+ window.addEventListener('popstate',event=>{
+   if(drawerEntry||drawerClosing){
+     closeDrawerFromHistory();
+     // The hash did not change when backing out of the drawer.
+     // Let the site's route restore run only for a genuine page change.
+     if((location.hash||'#dashboard').slice(1)===s.currentPage)event.stopImmediatePropagation();
+   }else if(event.state?.ehDrawer&&mobile.matches){
+     drawerEntry=true;originalMobileNav(true);event.stopImmediatePropagation();
+   }
+ },true);
  const visible=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'&&!el.closest('[hidden],.hidden,[inert]')&&!el.disabled;
  function targets(){
    return [...sidebar.querySelectorAll('button,a[href],input,select,textarea')]
@@ -58,6 +82,19 @@
    const i=list.indexOf(from);
    focusNav(list[i<0?(delta>0?0:list.length-1):Math.max(0,Math.min(list.length-1,i+delta))]);
  }
+ // Route changes use the existing portal go() function. Replace the overlay
+ // entry with the destination rather than leaving it between page history entries.
+ const originalGo=go;
+ go=function(page,options){
+   if(drawerEntry&&history.state?.ehDrawer&&!options?.fromHistory){
+     drawerEntry=false;drawerClosing=false;
+     const push=history.pushState;
+     history.replaceState({...history.state,ehDrawer:false},'',location.href);
+     history.pushState=function(state,title,url){history.replaceState({...state,ehDrawer:false},title,url);};
+     try{return originalGo(page,options);}finally{history.pushState=push;}
+   }
+   return originalGo(page,options);
+ };
  const focusStyle=document.createElement('style');
  focusStyle.textContent='@media(max-width:900px){#sidebar.open :is(a,button,input,select):focus-visible{outline:2px solid currentColor;outline-offset:-2px;}}';
  document.head.append(focusStyle);
@@ -72,11 +109,14 @@
  document.addEventListener('keydown',e=>{
    if(!drawerOpen()||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
    const active=document.activeElement, key=e.key, inSearch=active===searchInput;
-   if(key==='Escape'&&inSearch){
+   if((key==='Escape'||key==='BrowserBack'||key==='GoBack'||key==='Backspace')&&inSearch&&!(key==='Backspace'&&dpadSearch)){
      e.preventDefault();e.stopImmediatePropagation();
      if(dpadSearch){dpadSearch=false;searchInput.blur();focusNav(visible(search?.querySelector('.hud-search-toggle'))?search.querySelector('.hud-search-toggle'):sidebar.querySelector('.nav-link.active')||targets()[0]);}
      else{setMobileNav(false);menuButton?.focus();}
      return;
+   }
+   if(['Escape','BrowserBack','GoBack','Backspace'].includes(key)&&!active?.matches('input,textarea,[contenteditable=true]')){
+     e.preventDefault();e.stopImmediatePropagation();setMobileNav(false);return;
    }
    if(key==='Enter'&&inSearch&&!dpadSearch){e.preventDefault();e.stopImmediatePropagation();dpadSearch=true;searchInput.select();return;}
    if(inSearch&&dpadSearch){
