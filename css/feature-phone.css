@@ -339,3 +339,54 @@
   outline:2px solid var(--hud-highlight)!important;outline-offset:-2px!important;
  }
 }
+
+/* Compact screens use a narrower avatar column, identical for every message. */
+@media(max-width:360px){
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message{
+  --im-message-indent:33px;
+ }
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>header .im-profile-link{gap:7px!important}
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>header .im-avatar{
+  width:26px!important;height:26px!important;flex:0 0 26px!important;
+ }
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>.im-message-content,
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>.im-message-state{
+  margin-left:var(--im-message-indent)!important;
+ }
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message>img.im-message-gif{
+  margin:4px 0 4px var(--im-message-indent)!important;
+  max-width:calc(100% - var(--im-message-indent))!important;
+ }
+}
+
+/* Roster uses normal document flow on older mobile browsers. A zero-basis
+   flex child inside a native dialog can collapse to zero height. */
+@media(max-width:360px){
+ :root body dialog.eh-im-group-roster[open].eh-im-group-roster{
+  display:block!important;position:fixed!important;top:0!important;left:0!important;
+  right:0!important;bottom:0!important;width:100%!important;height:100vh!important;
+  max-height:100vh!important;min-height:0!important;padding:6px!important;
+  box-sizing:border-box!important;overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch;
+ }
+ :root body dialog.eh-im-group-roster[open]>header{
+  position:sticky;top:0;z-index:2;background:var(--surface);
+ }
+ :root body dialog.eh-im-group-roster[open]>.im-group-roster-list{
+  display:block!important;flex:none!important;width:100%!important;height:auto!important;
+  min-height:40px!important;max-height:none!important;overflow:visible!important;
+  box-sizing:border-box!important;padding:0!important;margin:4px 0 0!important;
+ }
+ :root body dialog.eh-im-group-roster[open] .im-group-roster-row{
+  display:block!important;min-height:34px!important;height:auto!important;
+  box-sizing:border-box!important;padding:4px 2px!important;white-space:normal!important;
+ }
+ :root body dialog.eh-im-group-roster[open] .im-group-roster-row>.im-avatar{
+  display:inline-flex!important;vertical-align:middle;margin-right:6px!important;
+ }
+ :root body dialog.eh-im-group-roster[open] .im-group-roster-row>.im-profile-link{
+  display:inline-block!important;vertical-align:middle;max-width:calc(100% - 36px)!important;
+  width:auto!important;min-height:26px!important;line-height:1.3!important;
+  overflow-wrap:break-word!important;white-space:normal!important;
+ }
+}
