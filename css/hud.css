@@ -2363,7 +2363,7 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 /* Keyboard viewport must not be capped by the closed-keyboard small viewport.
    Keep the chat inside the actual visible region reported by VisualViewport. */
 @media(min-width:361px) and (max-width:900px){
- :root.eh-mobile-messages.eh-im-keyboard-open body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+ :root.eh-mobile-messages.eh-im-keyboard-open body #dashboardShell #pageContent [data-panel="messages"]>.im-layout.im-layout{
   --im-browser-gap:0px!important;
   top:var(--im-mobile-top,0px)!important;
   height:var(--im-viewport-height,100vh)!important;
