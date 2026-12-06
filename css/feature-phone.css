@@ -159,3 +159,45 @@
  :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .im-gif-draft:not([hidden]){max-height:42px!important;overflow:auto!important}
  :root.eh-feature-chat-open body #dashboardShell .im-layout .im-status{max-height:32px!important;overflow:auto!important}
 }
+
+/* Bound attachment controls to their allocated width, including their borders,
+   and override the inherited desktop GIF typography on narrow screens. */
+@media(max-width:360px){
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-compose-row{
+  box-sizing:border-box!important;max-width:100%!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-attachments{
+  flex:0 0 54px!important;width:54px!important;max-width:54px!important;box-sizing:border-box!important;flex-wrap:nowrap!important;align-items:center!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-attachments button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 26px!important;
+  width:26px!important;min-width:26px!important;max-width:26px!important;height:28px!important;min-height:28px!important;max-height:28px!important;
+  padding:1px!important;margin:0!important;box-sizing:border-box!important;overflow:hidden!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-attachments button.im-insert-gif{
+  font-family:inherit!important;font-size:9px!important;font-weight:700!important;line-height:12px!important;letter-spacing:0!important;
+  white-space:nowrap!important;text-indent:0!important;word-break:normal!important;overflow-wrap:normal!important;
+ }
+ :root.eh-feature-chat-open body #dashboardShell .im-layout .im-composer .eh-chat-attachments button svg{
+  width:15px!important;height:15px!important;max-width:100%!important;flex:none!important;
+ }
+}
+
+/* Keep every sent GIF within its own message's content box on feature phones.
+   Do not rely on desktop avatar indentation or intrinsic image dimensions. */
+@media(max-width:360px){
+ :root body #dashboardShell #pageContent .im-layout .im-transcript{
+  min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+ }
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message{
+  min-width:0!important;max-width:100%!important;width:100%!important;
+  align-self:stretch!important;box-sizing:border-box!important;
+ }
+ :root body #dashboardShell #pageContent .im-layout .im-transcript .im-message img.im-message-gif{
+  display:block!important;position:static!important;float:none!important;
+  width:auto!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;min-height:0!important;max-height:180px!important;
+  margin:4px 0!important;padding:0!important;box-sizing:border-box!important;
+  object-fit:contain!important;
+ }
+}
