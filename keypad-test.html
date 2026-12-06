@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EsportsHub Keypad Test</title><style>
+body{margin:0;padding:6px;background:#151520;color:#fff;font:14px sans-serif;overflow-wrap:break-word}h1{font-size:17px;margin:4px 0}p{margin:5px 0}button,a{color:inherit}button{background:#393052;border:1px solid #9582bc;padding:6px}#log{font:12px monospace;white-space:pre-wrap;border:1px solid #777;padding:4px;min-height:45px}label{display:block}input{max-width:90%;box-sizing:border-box}
+</style></head><body><h1>Keypad diagnostics</h1><p>Press left soft key, right soft key, then D-pad. Latest events appear first. If nothing appears, the browser may intercept the key.</p><p><a href="./">Back to EsportsHub</a> <button id="clear" type="button">Clear</button></p><label><input id="capture" type="checkbox"> Suppress delivered key defaults (may stop Back)</label><p id="count">Events: 0</p><div id="log" aria-live="polite">Waiting for key events...</div><noscript>JavaScript is disabled or unsupported.</noscript><script>
+(function(){
+var log=document.getElementById('log'), count=document.getElementById('count'), capture=document.getElementById('capture'), lines=[], n=0;
+function record(e){e=e||window.event;function field(k){return typeof e[k]==='undefined'?'--':String(e[k]);}lines.unshift(e.type+' #'+(++n)+'\nkey='+field('key')+' code='+field('code')+'\nkeyCode='+field('keyCode')+' which='+field('which')+' charCode='+field('charCode')+'\nid='+field('keyIdentifier')+' repeat='+field('repeat'));if(lines.length>15)lines.pop();log.textContent=lines.join('\n---\n');count.textContent='Events: '+n;if(capture.checked&&e.target!==capture&&e.target!==document.getElementById('clear')){if(e.preventDefault)e.preventDefault();else e.returnValue=false;}}
+var types=['keydown','keypress','keyup'];for(var i=0;i<types.length;i++){if(window.addEventListener)window.addEventListener(types[i],record,true);else if(document.attachEvent)document.attachEvent('on'+types[i],record);}
+document.getElementById('clear').onclick=function(){lines=[];n=0;log.textContent='Waiting for key events...';count.textContent='Events: 0';};
+})();
+</script></body></html>
