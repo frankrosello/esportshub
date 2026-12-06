@@ -44,3 +44,54 @@
  #dashboardShell #pageContent .hud-season-card .eh-overview-heading-copy strong{max-width:110px}
  #dashboardShell #pageContent .hud-season-card .eh-season-metrics strong{font-size:16px!important}
 }
+@media(max-width:360px){
+ :root body #dashboardShell .topbar #breadcrumbCurrent{min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+ :root body #dashboardShell .topbar{gap:4px!important;padding-inline:6px!important}
+ :root body #dashboardShell .topbar>.top-left{gap:4px!important}
+ :root body #dashboardShell .topbar .top-actions{gap:4px!important}
+ :root body #dashboardShell #pageContent [data-panel]>.eh-heading>h1{flex:1 0 100%;min-width:0}
+ :root body #dashboardShell #pageContent [data-panel]>.eh-heading>p{flex:1 0 100%;min-width:0}
+ :root body #dashboardShell #pageContent :is(.eh-grid,.eh-stats){grid-template-columns:minmax(0,1fr)!important}
+ :root body #dashboardShell #pageContent :is(.eh-panel,.eh-row,.eh-page-heading-actions){min-width:0;max-width:100%;box-sizing:border-box}
+ :root body #dashboardShell #pageContent .eh-row{flex-wrap:wrap}
+ :root body #dashboardShell #pageContent .eh-row>h2{flex:1 0 100%;min-width:0;word-break:normal;overflow-wrap:break-word}
+ :root body #dashboardShell #pageContent .eh-btn{max-width:100%;white-space:normal;overflow-wrap:break-word}
+ #dashboardShell :is(.im-peer,.im-peer>div,.im-thread-actions){min-width:0}
+ #dashboardShell :is(.im-thread-heading,.im-buddies-heading,.hud-concern-library-heading){gap:4px!important;padding:5px 6px!important;min-height:40px!important}
+ #dashboardShell .im-peer{gap:4px}
+ #dashboardShell .im-peer .im-avatar{width:24px;height:24px;flex:none}
+ #dashboardShell .im-thread-actions{gap:3px}
+ #dashboardShell .im-peer :is(h2,.im-profile-link){font-size:13px!important;overflow-wrap:break-word}
+ #dashboardShell .im-peer p{max-width:100%;margin-top:2px}
+ #dashboardShell .im-history-search{margin:4px 6px!important;width:calc(100% - 12px)!important;min-height:30px!important}
+ #dashboardShell .eh-chat-compose-row{gap:4px;flex-wrap:wrap}
+ #dashboardShell .eh-chat-attachments{flex-basis:100%;padding:0}
+ #dashboardShell .eh-chat-attachments button{min-height:28px!important}
+ #dashboardShell .eh-chat-compose-row>.eh-btn{min-height:32px!important;min-width:44px}
+ :root body #dashboardShell .eh-chat-composer textarea.eh-chat-input{font-size:14px!important;line-height:18px!important;max-height:54px!important;overflow-y:auto!important;padding:5px 6px!important}
+ :root.eh-mobile-messages body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{--im-browser-gap:0px}
+ :root.eh-mobile-messages body #dashboardShell .im-layout .im-composer{max-height:none;overflow:visible;padding:4px 6px!important}
+ :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) #pageContent{padding:0!important}
+ :root body #dashboardShell #pageContent #concerns .hud-concern-workspace{height:var(--concern-viewport-height,calc(100vh - 66px));max-height:calc(100vh - 54px)}
+ #concerns .hud-concern-library .eh-note-category-row{padding:4px 6px 0}
+ #concerns .hud-concern-library .eh-concern-toolbar{margin:4px 6px!important}
+ #concerns .hud-concern-detail .eh-conversation-thread>.eh-row{min-height:40px!important;padding:4px 6px!important;flex-wrap:nowrap}
+ #concerns .hud-concern-detail .eh-conversation-thread>.eh-row h2{font-size:14px!important;flex:1;min-width:0}
+ #concerns .hud-concern-reply{max-height:none;padding:4px 6px!important;overflow:visible}
+ #concerns .hud-concern-reply .eh-document{min-height:34px!important;max-height:58px!important;overflow:auto}
+ #concerns .eh-concern-chat-form>.eh-btn{min-height:32px;padding:5px!important}
+ #concerns .eh-chat-format-tools>summary{padding:2px 4px}
+ :root body #dashboardShell .eh-support:has(.eh-support-panel:not([hidden])){inset:0!important;width:100%!important;max-width:none!important;height:100vh;height:100dvh;gap:0;z-index:95}
+ #dashboardShell .eh-support-panel{width:100%!important;height:100%!important;max-height:none!important;min-height:0!important}
+ #dashboardShell .eh-support:has(.eh-support-panel:not([hidden]))>.eh-support-launch{display:none!important}
+ #dashboardShell .eh-support-header{min-height:40px!important;padding:5px 6px!important}
+ #dashboardShell .eh-support-header .im-peer h2{font-size:14px!important}
+ #dashboardShell .eh-support-log{overflow-y:auto;padding:4px 6px!important}
+ #dashboardShell .eh-support-message,#dashboardShell .eh-support-log .im-message{padding:6px!important;margin:4px 0!important}
+ #dashboardShell .eh-support-privacy{margin:0 6px 4px!important;font-size:10px;line-height:1.2}
+ :root body dialog[open]{box-sizing:border-box;max-width:100vw!important;max-height:100vh!important;max-height:100dvh!important;overflow:auto!important;overflow-wrap:break-word}
+ :root body dialog[open] :is(input,textarea,select,button){min-width:0;max-width:100%;box-sizing:border-box}
+ :root body dialog[open] :is(.eh-grid,.eh-stats){grid-template-columns:minmax(0,1fr)!important}
+ :root body dialog[open] :is(.eh-row,header){flex-wrap:wrap;min-width:0}
+ :root body dialog[open] .table-wrap,#dashboardShell .table-wrap{max-width:100%;overflow-x:auto}
+}

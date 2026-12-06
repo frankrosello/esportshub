@@ -99,16 +99,23 @@
  focusStyle.textContent='@media(max-width:900px){#sidebar.open :is(a,button,input,select):focus-visible{outline:2px solid currentColor;outline-offset:-2px;}}';
  document.head.append(focusStyle);
  new MutationObserver(()=>{
-   const open=drawerOpen();if(open===wasOpen)return;wasOpen=open;dpadSearch=false;
+   const open=drawerOpen();sidebar.inert=mobile.matches&&!open;if(open===wasOpen)return;wasOpen=open;dpadSearch=false;
    if(open){requestAnimationFrame(()=>{if(drawerOpen()&&!sidebar.contains(document.activeElement))focusNav(visible(sidebar.querySelector('.nav-link.active'))?sidebar.querySelector('.nav-link.active'):targets()[0]);});}
    else{if(sidebar.contains(document.activeElement))menuButton?.focus({preventScroll:true});}
  }).observe(sidebar,{attributes:true,attributeFilter:['class']});
+ sidebar.inert=mobile.matches&&!drawerOpen();
+ mobile.addEventListener('change',()=>{sidebar.inert=mobile.matches&&!drawerOpen();});
  searchInput?.addEventListener('pointerdown',()=>{dpadSearch=true;});
  searchInput?.addEventListener('input',()=>{dpadSearch=true;});
  sidebar.addEventListener('focusout',e=>{if(e.target===searchInput&&e.relatedTarget!==searchInput)dpadSearch=false;});
  document.addEventListener('keydown',e=>{
+   if(mobile.matches&&!e.defaultPrevented&&!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!document.querySelector('dialog[open]')&&menuButton&&visible(menuButton)&&(['SoftLeft','Soft1','LeftSoftKey','LSK','SL'].includes(e.key)||['SoftLeft','Soft1'].includes(e.code))){
+     e.preventDefault();e.stopImmediatePropagation();
+     if(!e.repeat&&!drawerClosing)setMobileNav(!drawerOpen());
+     return;
+   }
    if(!drawerOpen()||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
-   const active=document.activeElement, key=e.key, inSearch=active===searchInput;
+   const active=document.activeElement, key=['SoftRight','Soft2','RightSoftKey','RSK','SR'].includes(e.key)?'Escape':e.key, inSearch=active===searchInput;
    if((key==='Escape'||key==='BrowserBack'||key==='GoBack'||key==='Backspace')&&inSearch&&!(key==='Backspace'&&dpadSearch)){
      e.preventDefault();e.stopImmediatePropagation();
      if(dpadSearch){dpadSearch=false;searchInput.blur();focusNav(visible(search?.querySelector('.hud-search-toggle'))?search.querySelector('.hud-search-toggle'):sidebar.querySelector('.nav-link.active')||targets()[0]);}
