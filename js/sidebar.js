@@ -39,7 +39,7 @@
  // Mobile drawer directional navigation. Search keeps native text editing only when entered.
  const menuButton=document.getElementById('menuButton');
  const searchInput=search?.querySelector('input');
- let dpadSearch=false, lastNav=null, wasOpen=false;
+ let dpadSearch=false, wasOpen=false;
  const drawerOpen=()=>mobile.matches&&sidebar.classList.contains('open');
  const visible=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'&&!el.closest('[hidden],.hidden,[inert]')&&!el.disabled;
  function targets(){
@@ -52,7 +52,6 @@
    dpadSearch=false;
    el.focus({preventScroll:true});
    el.scrollIntoView({block:'nearest',inline:'nearest'});
-   lastNav=el;
  }
  function stepNav(delta,from=document.activeElement){
    const list=targets();if(!list.length)return;
@@ -65,7 +64,7 @@
  new MutationObserver(()=>{
    const open=drawerOpen();if(open===wasOpen)return;wasOpen=open;dpadSearch=false;
    if(open){requestAnimationFrame(()=>{if(drawerOpen()&&!sidebar.contains(document.activeElement))focusNav(visible(sidebar.querySelector('.nav-link.active'))?sidebar.querySelector('.nav-link.active'):targets()[0]);});}
-   else{lastNav=null;if(sidebar.contains(document.activeElement))menuButton?.focus({preventScroll:true});}
+   else{if(sidebar.contains(document.activeElement))menuButton?.focus({preventScroll:true});}
  }).observe(sidebar,{attributes:true,attributeFilter:['class']});
  searchInput?.addEventListener('pointerdown',()=>{dpadSearch=true;});
  searchInput?.addEventListener('input',()=>{dpadSearch=true;});
@@ -79,13 +78,13 @@
      else{setMobileNav(false);menuButton?.focus();}
      return;
    }
-   if(key==='Enter'&&inSearch&&!dpadSearch){e.preventDefault();e.stopImmediatePropagation();dpadSearch=true;return;}
+   if(key==='Enter'&&inSearch&&!dpadSearch){e.preventDefault();e.stopImmediatePropagation();dpadSearch=true;searchInput.select();return;}
    if(inSearch&&dpadSearch){
      if(key==='ArrowUp'||key==='ArrowDown'){
        const options=[...search.querySelectorAll('[role=option]')].filter(visible);
        const selected=options.findIndex(el=>el.getAttribute('aria-selected')==='true');
        if(!options.length||(key==='ArrowUp'&&selected<=0)||(key==='ArrowDown'&&selected===options.length-1)){
-         e.preventDefault();e.stopImmediatePropagation();searchInput.blur();stepNav(key==='ArrowDown'?1:-1,searchInput);
+         e.preventDefault();e.stopImmediatePropagation();const anchor=visible(search?.querySelector('.hud-search-toggle'))?search.querySelector('.hud-search-toggle'):searchInput;searchInput.blur();stepNav(key==='ArrowDown'?1:-1,anchor);
        }
      }
      return;
