@@ -1,20 +1,14 @@
-# EsportsHub team voice — protected pilot
+# EsportsHub native team voice pilot
 
-The embedded team call panel replaces the standalone launcher. Team members can start or join an assigned existing TeamSpeak 3 channel from Messages. Administrators use Messages → Voice Settings to map channel IDs and select eligible team roles. Native TeamSpeak permissions remain authoritative.
+The native voice room renders directly inside Messages using EsportsHub styles and WebSpeak3's microphone/audio helpers. It does not load an iframe or the WebSpeak3 website. The existing authenticated Worker issues a single-use, short-lived ticket for the user's assigned TeamSpeak channel.
 
-## Pilot deployment
+## Gateway
+- Install the matching native voice gateway bundle on the existing pilot host, port 8091. Do not replace the original port 8080 service or native TeamSpeak UDP address.
+- Keep Cloudflare Access enabled and restricted to approved testers. Authenticate to the pilot hostname in the same browser profile as EsportsHub.
+- Keep gateway EH_VOICE_ENABLED=0 and EH_VOICE_DIRECT_ENABLED=0 until the protected test is ready. The pilot uses the existing private ticket secret and exact allowed EsportsHub origins.
+- The direct WebSocket mode validates the signed ticket before upgrading, never exposes it in a URL, and checks the assigned TeamSpeak channel before allowing audio.
 
-- Start the separate authenticated WebSpeak3 pilot bundle on loopback port 8091. Leave the existing WebSpeak3 service on port 8080 unchanged. The legacy compose.yaml here was for the standalone preview and does not implement ticket verification; do not use it for embedded calls.
-- Route voice-pilot.esportshub.tech to http://127.0.0.1:8091 through the existing named Cloudflare Tunnel. Require Cloudflare Access on the entire hostname including WebSockets.
-- Deploy the matching Worker with voice authorization and mapping routes in a test environment. Configure the same private ESPORTSHUB_VOICE_TICKET_SECRET on the Worker and gateway. Never commit credentials.
-- For a restricted pilot on main, keep ESPORTSHUB_VOICE_ENABLED=false and gateway EH_VOICE_ENABLED=0 until the Worker with voice-status and tester allowlisting is deployed. For restricted testing, use ESPORTSHUB_VOICE_MODE=pilot and ESPORTSHUB_VOICE_PILOT_USER_IDS with the approved internal EsportsHub user IDs. An empty list denies everyone. After successful live testing, set ESPORTSHUB_VOICE_MODE=team for automatic eligibility based on authenticated team membership and configured team roles; no user-ID list is needed. In both modes the server requires a valid channel assignment and issues tickets only after role and membership checks. The frontend config can be enabled because the server gates button visibility and all launch tickets; unlisted users cannot launch a call. Keep Cloudflare Access restricted to the same testers. Use test-only TeamSpeak channels and explicitly selected existing accounts; do not alter the main site's other settings.
-- Sign in to Cloudflare Access in a top-level tab before starting an embedded call from the authenticated test frontend.
-
-## Required before public rollout
-
-- Test two authorized users, two-way audio, participant list, mute, deafen, push-to-talk and leave.
-- Verify channel isolation, rejection of guests/unassigned users, role permissions and native TeamSpeak channel restrictions.
-- Test logout and membership revocation. Immediate active-call revocation is not yet implemented; sessions have a 30-minute lease.
-- Test Firefox, mobile, microphone delegation, Access session behavior and normal messaging.
-
-Screen sharing, direct call ringing, live presence outside the active room and automatic native TeamSpeak permissions synchronization are not implemented. Do not enable public calls or remove Access before live pilot verification.
+## Test
+- With the gateway updated, approved users can click Start / Join Call, then Join voice. Check two-way audio, speaking indicators, mute, deafen, push-to-talk, volume, sensitivity, leave and reconnect.
+- Verify that unassigned teams and roles are denied, that native channel permissions remain authoritative, and that a user cannot hear other channels.
+- Firefox, mobile and real TeamSpeak audio need live testing. The local gateway build, authorization unit checks and HTTP/WebSocket smoke test passed. Immediate membership revocation, native permission synchronization, ringing and screen sharing remain unimplemented.
