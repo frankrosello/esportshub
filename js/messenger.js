@@ -44,7 +44,7 @@ async function openVoiceSettings(){
  try{const result=await call('/voice-settings');if(!isCurrent()){dialog.close();return;}teams=result.teams||[];for(const team of teams){const option=el('option','',`${team.gameName?team.gameName+' · ':''}${team.name}`);option.value=team.id;teamSelect.append(option);}showTeam();if(!teams.length)statusLine.textContent='No active teams found.';}catch(error){if(isCurrent())statusLine.textContent=error.message;return;}
  form.onsubmit=async event=>{event.preventDefault();if(!isCurrent())return;const selected=teams.find(team=>team.id===teamSelect.value);if(!selected)return;const channelId=channel.value.trim()||null,allowedRoles=[...roleInputs].filter(([,input])=>input.checked).map(([role])=>role);if(channelId!==null&&!/^[1-9][0-9]{0,15}$/.test(channelId)){statusLine.textContent='Enter a valid numerical channel ID.';return;}if(!allowedRoles.length){statusLine.textContent='Select at least one role.';return;}save.disabled=true;teamSelect.disabled=true;try{await call('/voice-settings/'+encodeURIComponent(selected.id),'POST',{ownerId:uid,channelId,allowedRoles});if(!isCurrent())return;selected.channelId=channelId||'';selected.allowedRoles=allowedRoles;statusLine.textContent='Voice settings saved.';}catch(error){if(isCurrent())statusLine.textContent=error.message;}finally{if(isCurrent()){save.disabled=false;teamSelect.disabled=false;}}};
 }
-let voiceReady=false,voiceGateway='';
+let voiceReady=false,voiceGateway='',voiceCheck=0;
 let activeVoice=null;
 const voiceDock=el('section','eh-voice-dock');voiceDock.hidden=true;voiceDock.setAttribute('aria-label','Team voice call');
 const voiceDockHeader=el('header','eh-voice-dock-header'),voiceDockTitle=el('div','eh-voice-dock-title'),voiceDockName=el('strong'),voiceDockState=el('small','eh-muted','Connecting…'),voiceDockMinimize=el('button','eh-btn tiny','Hide Call'),voiceDockLeave=el('button','eh-btn tiny eh-voice-dock-leave','Leave Call');voiceDockState.setAttribute('role','status');voiceDockTitle.append(voiceDockName,voiceDockState);voiceDockHeader.append(voiceDockTitle,voiceDockMinimize,voiceDockLeave);voiceDock.append(voiceDockHeader);
@@ -57,7 +57,15 @@ function setVoiceExpanded(expanded){voiceDock.classList.toggle('is-minimized',!e
 function closeVoice(){if(activeVoice){clearTimeout(activeVoice.timeout);activeVoice.frame.remove();activeVoice=null;}voiceDock.hidden=true;voiceSidebar.hidden=true;thread.classList.remove('has-voice-call');setVoiceExpanded(true);}
 voiceDockLeave.type=voiceDockMinimize.type='button';voiceDockLeave.onclick=voiceSidebarLeave.onclick=closeVoice;voiceDockMinimize.onclick=()=>{if(activeVoice&&activeVoice.team!==peerId){void select(activeVoice.team).then(()=>setVoiceExpanded(true));return;}setVoiceExpanded(voiceDock.classList.contains('is-minimized'));};voiceSidebarLabel.onclick=()=>{if(!activeVoice)return;if(peerId===activeVoice.team){layout.classList.add('im-thread-open');setVoiceExpanded(true);}else void select(activeVoice.team).then(()=>setVoiceExpanded(true));};
 window.addEventListener('message',event=>{if(event.origin!==voiceGateway||!activeVoice||event.source!==activeVoice.frame.contentWindow||!event.data||typeof event.data!=='object')return;if(event.data.type==='eh-voice-left'){closeVoice();return;}if(event.data.type!=='eh-voice-state')return;clearTimeout(activeVoice.timeout);sendVoiceTheme();const state=event.data.state,count=Number(event.data.count);if(state==='connected')voiceDockState.textContent='Voice connected'+(Number.isSafeInteger(count)&&count>=0&&count<=100?' · '+count+' connected':'');else if(state==='connecting')voiceDockState.textContent='Connecting…';else if(state==='error')voiceDockState.textContent='Connection failed · check call panel';else if(state==='ready')voiceDockState.textContent='Ready to join';voiceSidebarLabel.textContent=voiceDockName.textContent+' · '+voiceDockState.textContent;});
-fetch(new URL('voice/config.json',document.baseURI),{cache:'no-store',credentials:'same-origin',redirect:'error'}).then(response=>response.ok?response.json():null).then(config=>{voiceReady=config?.enabled===true&&['https://voice.esportshub.tech','https://voice-pilot.esportshub.tech'].includes(config?.gateway);voiceGateway=voiceReady?config.gateway:'';if(data)drawHeader();}).catch(()=>{});
+function clearVoiceAccess(){voiceCheck++;voiceReady=false;teamCallButton.hidden=true;}
+async function checkVoiceAccess(){
+ const request=++voiceCheck,uid=owner(),currentScope=scope,session=window.Clerk?.session;
+ if(!voiceGateway||!uid||!session||!currentScope||!online()){clearVoiceAccess();return;}
+ let allowed=false;try{allowed=(await call('/voice-status')).enabled===true;}catch{}
+ if(request!==voiceCheck||owner()!==uid||scope!==currentScope||window.Clerk?.session!==session)return;
+ voiceReady=allowed;if(!allowed&&activeVoice)closeVoice();if(data)drawHeader();
+}
+fetch(new URL('voice/config.json',document.baseURI),{cache:'no-store',credentials:'same-origin',redirect:'error'}).then(response=>response.ok?response.json():null).then(config=>{voiceGateway=config?.enabled===true&&config.gateway==='https://voice-pilot.esportshub.tech'?config.gateway:'';void checkVoiceAccess();}).catch(()=>{});
 teamCallButton.onclick=async()=>{
  if(!voiceReady||!data?.peer?.group||!data.canSend||!online()||!isGroup(peerId))return;
  const session=window.Clerk?.session,id=peerId,uid=owner(),version=generation;
@@ -148,6 +156,7 @@ async function markRead(g){if(!valid(g)||!data||document.hidden||!messages.lengt
 let receiptScrollTimer;transcript.addEventListener('scroll',()=>{clearTimeout(receiptScrollTimer);receiptScrollTimer=setTimeout(()=>void markRead(generation),150);});document.addEventListener('close',()=>{if(s.currentPage==='messages')void markRead(generation);},true);
 async function loadEarlier(button){button.disabled=true;const id=peerId,g=generation;try{const result=await call(threadPath(id)+'/messages?before='+nextBefore);if(!valid(g))return;messages=[...result.messages,...messages];nextBefore=result.nextBefore;drawMessages(false,true);}catch(error){status.textContent=error.message;button.disabled=false;}}
 async function refresh(){
+ if(s.currentPage==='messages')void checkVoiceAccess();
  if(refreshing||!scope||document.hidden||!online())return;refreshing=true;const g=generation,id=peerId;
 try{if(s.currentPage!=='messages'&&!activeVoice){const result=await call('/unread');if(valid(g))badgeUpdate(result.unread);return;}
  const result=await call('/inbox');if(!valid(g))return;conversations=result.conversations;badgeUpdate(result.unread);if(activeVoice&&!conversations.some(c=>c.peer.id===activeVoice.team))closeVoice();if(id&&isGroup(id)&&!conversations.some(c=>c.peer.id===id)){generation++;drafts.delete(id);gifDrafts.delete(id);clearGifUrls();peerId='';data=null;messages=[];nextBefore=null;historyVersion='';text.value='';selectedGif='';selectedGiphy=null;drawGifDraft();identity.replaceChildren();transcript.replaceChildren();thread.classList.remove('has-conversation','im-group-thread');layout.classList.remove('im-thread-open');empty.hidden=false;drawContacts();return;}drawContacts();
@@ -251,6 +260,7 @@ panel.addEventListener('focusin',()=>setTimeout(fitHeight,300));
 panel.addEventListener('focusout',()=>setTimeout(fitHeight,300));
 if(typeof ResizeObserver==='function'){const bar=document.querySelector('#dashboardShell .topbar');if(bar)new ResizeObserver(fitHeight).observe(bar);}
 function enter(){
+ if((owner()?owner()+'|'+activeViewRole:'')!==scope)clearVoiceAccess();
  const next=owner()?owner()+'|'+activeViewRole:'';if(next!==scope){closeVoice();friendDialog?.close();gifDialog?.close();clearGifUrls();gifDrafts.clear();selectedGif='';selectedGiphy=null;drawGifDraft();scope=next;generation++;peerId='';data=null;messages=[];people=[];conversations=[];drafts.clear();readCursors.clear();loadQueue();outbox.forEach(m=>m.sending=false);drawContacts();thread.classList.remove('has-conversation');layout.classList.remove('im-thread-open');badgeUpdate(0);}
  if(!scope)return;requestAnimationFrame(fitHeight);clearTimeout(timer);if(s.currentPage==='messages'){void directory();if(!data)empty.hidden=false;}void refresh();void flush();schedule();
 }
