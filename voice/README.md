@@ -1,17 +1,20 @@
-# EsportsHub voice — WebSpeak3 preview
+# EsportsHub team voice — protected pilot
 
-The headset button in Messages opens the self-hosted WebSpeak3 client in a separate tab, preserving the existing chat. The feature is disabled in config.json until a real gateway is available. No Clerk tokens or passwords are sent to WebSpeak3.
+The embedded team call panel replaces the standalone launcher. Team members can start or join an assigned existing TeamSpeak 3 channel from Messages. Administrators use Messages → Voice Settings to map channel IDs and select eligible team roles. Native TeamSpeak permissions remain authoritative.
 
-## Deployment
+## Pilot deployment
 
-1. Install Docker Desktop on the voice host. Start TeamSpeak 3 and arrange a reachable public UDP endpoint (a suitable UDP tunnel or VPS). Set a TeamSpeak server password and restrict private channels using TeamSpeak channel permissions. Do not publish passwords or privilege keys in config.json.
-2. Set TS_SERVER to the actual reachable TeamSpeak hostname and port, and VOICE_ORIGIN to the exact HTTPS origin of your gateway. Run docker compose -f voice/compose.yaml up -d. Port 8091 avoids the common 8080 conflict. The upstream gateway is bound to loopback only.
-3. Configure a named Cloudflare Tunnel or another HTTPS reverse proxy to http://127.0.0.1:8091. Require an identity-aware access policy for approved players on the entire gateway including WebSocket upgrades. Test that the policy rejects unauthorized direct access. The EsportsHub sign-in check is not gateway authentication. Do not expose the gateway without these protections.
-4. Set enabled to true and gateway to the verified HTTPS URL in voice/config.json. Publish the frontend only after testing.
-5. Test two authorized players joining the same channel, audio in both directions, mute, deafen, channel restrictions, and logout. Test unauthorized direct gateway access and Safari/iPhone separately (upstream Safari support is experimental).
+- Start the separate authenticated WebSpeak3 pilot bundle on loopback port 8091. Leave the existing WebSpeak3 service on port 8080 unchanged. The legacy compose.yaml here was for the standalone preview and does not implement ticket verification; do not use it for embedded calls.
+- Route voice-pilot.esportshub.tech to http://127.0.0.1:8091 through the existing named Cloudflare Tunnel. Require Cloudflare Access on the entire hostname including WebSockets.
+- Deploy the matching Worker with voice authorization and mapping routes in a test environment. Configure the same private ESPORTSHUB_VOICE_TICKET_SECRET on the Worker and gateway. Never commit credentials.
+- Keep ESPORTSHUB_VOICE_ENABLED=false, gateway EH_VOICE_ENABLED=0 and voice/config.json enabled=false until the protected test environment is ready. Use test accounts and a test database. Enable only for the restricted pilot.
+- Sign in to Cloudflare Access in a top-level tab before starting an embedded call from the authenticated test frontend.
 
-## Scope
+## Required before public rollout
 
-This is a first-stage browser voice launcher, not a native call subsystem. Direct/group call invitations, incoming-call notifications, in-page audio, Clerk-to-gateway SSO, and automatic team-to-TeamSpeak permission synchronization are not implemented. Enforce permissions in TeamSpeak independently. The upstream gateway is public beta; pin a tested image digest before production and review updates.
+- Test two authorized users, two-way audio, participant list, mute, deafen, push-to-talk and leave.
+- Verify channel isolation, rejection of guests/unassigned users, role permissions and native TeamSpeak channel restrictions.
+- Test logout and membership revocation. Immediate active-call revocation is not yet implemented; sessions have a 30-minute lease.
+- Test Firefox, mobile, microphone delegation, Access session behavior and normal messaging.
 
-Upstream: https://github.com/WebSpeak3/webspeak3
+Screen sharing, direct call ringing, live presence outside the active room and automatic native TeamSpeak permissions synchronization are not implemented. Do not merge or enable public calls before live pilot verification.
