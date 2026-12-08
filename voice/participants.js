@@ -68,7 +68,9 @@ export function createVoiceMenu({preferences, applyVolume, moderatorAction, self
             header.append(create('strong',person.name || 'Participant'),close);
             menu.append(header);
             if (self) {
-                menu.append(toggle('Mute microphone',muted,()=>selfAction('mute')));
+                const microphone = toggle('Mute microphone',muted||deafened,()=>selfAction('mute'));
+                microphone.querySelector('input').disabled = deafened;
+                menu.append(microphone);
                 menu.append(toggle('Deafen',deafened,()=>selfAction('deafen')));
             } else {
                 const current = preferences.get(person.uid);
@@ -90,7 +92,7 @@ export function createVoiceMenu({preferences, applyVolume, moderatorAction, self
                 menu.append(row,toggle('Mute for me',current.muted,mutedNow=>{
                     const setting = {...preferences.get(person.uid),muted:mutedNow};
                     preferences.set(person.uid,setting);
-                    applyVolume(person,setting);
+                    applyVolume(person,setting,true);
                 }));
                 if (admin) {
                     const heading = create('strong','Server moderation');

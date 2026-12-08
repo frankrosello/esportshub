@@ -128,6 +128,10 @@ dialog.eh-voice-participant-menu .eh-voice-participant-options>button{min-height
 .eh-voice-spatial-listener,.eh-voice-spatial-marker{position:absolute;z-index:1;translate:-50% -50%;max-width:28%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eh-voice-spatial-listener{left:50%;top:50%;padding:3px 6px;background:var(--surface);color:var(--muted)}
 .eh-voice-spatial-map .eh-voice-spatial-marker{touch-action:none;cursor:grab}
+.eh-native-voice-caption .eh-voice-status{display:inline-flex;flex:none}
+.eh-native-voice-caption .is-micOff svg,.eh-native-voice-caption .is-deafen svg{color:var(--hud-warning,var(--ink))}
+.eh-native-voice-caption .is-localMute svg{color:var(--hud-highlight,var(--ink))}
+.eh-native-voice-caption .is-serverMute svg{color:var(--red,var(--call-red))}
 @media(max-width:560px){
  #dashboardShell .eh-voice-device-grid{grid-template-columns:minmax(0,1fr)}
 }

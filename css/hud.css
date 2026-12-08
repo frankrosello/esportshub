@@ -2433,7 +2433,6 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 @media(min-width:901px){
  :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)){
   --chat-desktop-inset:12px;
-  --chat-tools-space:148px;
   position:relative;
  }
  :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .topbar{
@@ -2443,6 +2442,9 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
   padding:0 12px!important;
   border:0!important;
   align-items:center;
+ }
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .top-actions{
+  background:none!important;
  }
  :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .main-column{
   padding:var(--chat-desktop-inset) var(--chat-desktop-inset) var(--chat-desktop-inset) 0!important;
@@ -2484,14 +2486,11 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
   width:64px!important;
   min-width:64px!important;
  }
- :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)):has(.eh-role-view:not(.hidden):not([hidden])){
-  --chat-tools-space:238px;
- }
  :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .top-actions #roleViewSelect{
   width:80px!important;
  }
  :root body #dashboardShell #pageContent :is(.im-thread-heading,#concerns .hud-concern-detail .eh-conversation-thread>.eh-row){
-  padding-inline-end:var(--chat-tools-space,14px)!important;
+  padding-inline-end:calc(var(--chat-tools-width,114px) + 22px)!important;
  }
 }
 
