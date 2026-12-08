@@ -23,7 +23,7 @@
  logout.setAttribute('aria-label','Sign out');logout.title='Sign out';
  logout.replaceChildren(document.createTextNode('Sign out'));
  logout.classList.add('eh-btn','eh-settings-signout');
- document.getElementById('settings-panel-account')?.append(logout);
+ document.querySelector('[data-panel="settings"] .eh-settings-nav')?.append(logout);
  settingsLink.classList.add('eh-footer-settings');
  (document.getElementById('sidebarVoiceActions')||accountArea).append(settingsLink);
  requestAnimationFrame(fitNavigation);

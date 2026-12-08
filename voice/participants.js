@@ -1,0 +1,126 @@
+export function createVoicePreferences(accountId) {
+    const storageKey = 'eh-voice-participant-levels:' + accountId;
+    const values = new Map();
+    try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        for (const [uid, setting] of saved.slice(0, 200)) {
+            if (typeof uid === 'string' && typeof setting?.volume === 'number' &&
+                setting.volume >= 0 && setting.volume <= 2) {
+                values.set(uid, {volume:setting.volume, muted:setting.muted === true});
+            }
+        }
+    } catch {}
+    return {
+        get(uid) { return values.get(uid) ?? {volume:1,muted:false}; },
+        set(uid, value) {
+            values.delete(uid);
+            values.set(uid,value);
+            if (values.size > 200) values.delete(values.keys().next().value);
+            try { localStorage.setItem(storageKey,JSON.stringify([...values])); } catch {}
+        }
+    };
+}
+
+export function createVoiceMenu({preferences, applyVolume, moderatorAction, selfAction}) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'eh-dialog eh-panel eh-voice-participant-menu';
+    dialog.setAttribute('aria-label','Participant voice controls');
+    document.body.append(dialog);
+    let openTarget = null;
+    let opener = null;
+    dialog.addEventListener('click', event => {
+        if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+        openTarget = null;
+        if (opener?.isConnected) opener.focus();
+    });
+
+    const create = (tag, text, className = '') => {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
+        return element;
+    };
+    function toggle(label, checked, onChange) {
+        const row = create('label',label);
+        const input = create('input','');
+        input.type = 'checkbox';
+        input.checked = checked;
+        input.onchange = () => onChange(input.checked);
+        row.append(input);
+        return row;
+    }
+    function action(label, onClick, destructive = false) {
+        const button = create('button',label,destructive ? 'eh-voice-moderation-action' : '');
+        button.type = 'button';
+        button.onclick = onClick;
+        return button;
+    }
+    return {
+        open(person, anchor, {self, muted, deafened, admin}) {
+            opener = anchor;
+            openTarget = person.uid;
+            const menu = create('div','', 'eh-voice-participant-options');
+            menu.append(create('strong',person.name || 'Participant'));
+            if (self) {
+                menu.append(toggle('Mute microphone',muted,()=>selfAction('mute')));
+                menu.append(toggle('Deafen',deafened,()=>selfAction('deafen')));
+            } else {
+                const current = preferences.get(person.uid);
+                const row = create('label','User volume');
+                const volume = create('input','');
+                volume.type = 'range';
+                volume.min = '0'; volume.max = '200'; volume.step = '5';
+                volume.value = String(Math.round(current.volume * 100));
+                const value = create('output',volume.value+'%');
+                volume.setAttribute('aria-valuetext',value.textContent);
+                volume.oninput = () => {
+                    value.textContent = volume.value+'%';
+                    volume.setAttribute('aria-valuetext',value.textContent);
+                    const setting = {...preferences.get(person.uid),volume:Number(volume.value)/100};
+                    preferences.set(person.uid,setting);
+                    applyVolume(person,setting);
+                };
+                row.append(volume,value);
+                menu.append(row,toggle('Mute for me',current.muted,mutedNow=>{
+                    const setting = {...preferences.get(person.uid),muted:mutedNow};
+                    preferences.set(person.uid,setting);
+                    applyVolume(person,setting);
+                }));
+                if (admin) {
+                    const heading = create('strong','Server moderation');
+                    heading.className = 'eh-voice-moderation-heading';
+                    menu.append(heading);
+                    if(person.webVoiceClient) {
+                        menu.append(toggle('Server mute',person.muted===true,enabled=>moderatorAction(person,'mute',enabled)));
+                        menu.append(toggle('Server deafen',person.deafened===true,enabled=>moderatorAction(person,'deafen',enabled)));
+                        menu.append(action('Timeout for 5 minutes',()=>{
+                            if(confirm('Timeout '+person.name+' from this team call for five minutes?')) {
+                                moderatorAction(person,'timeout');
+                                dialog.close();
+                            }
+                        },true));
+                    }
+                    menu.append(action('Disconnect from TeamSpeak',()=>{
+                        if(confirm('Disconnect '+person.name+' from the TeamSpeak server?')) {
+                            moderatorAction(person,'disconnect');
+                            dialog.close();
+                        }
+                    },true));
+                }
+            }
+            menu.append(action('Close',()=>dialog.close()));
+            dialog.replaceChildren(menu);
+            if (!dialog.open) dialog.showModal();
+            const anchorBounds=anchor.getBoundingClientRect();
+            const box=dialog.getBoundingClientRect();
+            dialog.style.left=Math.max(8,Math.min(innerWidth-box.width-8,anchorBounds.left))+'px';
+            dialog.style.top=Math.max(8,Math.min(innerHeight-box.height-8,anchorBounds.bottom+4))+'px';
+        },
+        sync(roster) {
+            if (dialog.open && !roster.some(person=>person.uid===openTarget)) dialog.close();
+        },
+        destroy() { dialog.remove(); }
+    };
+}
