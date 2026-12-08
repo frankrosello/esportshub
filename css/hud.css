@@ -1750,7 +1750,7 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
   :root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) .topbar {
     display:flex!important; position:relative!important; inset:auto!important; z-index:70; height:auto!important; min-height:54px!important;
     padding:8px 16px!important; border-bottom:1px solid var(--border)!important;
-    background:var(--surface)!important; justify-content:flex-end!important;
+    background:transparent!important; justify-content:flex-end!important;
   }
   :root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) .top-actions {
     position:relative!important; inset:auto!important; padding:0!important; border:0!important; box-shadow:none!important;
@@ -1860,7 +1860,7 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 #concerns .hud-concern-reply .eh-document {min-height:70px!important;}
 #concerns .hud-concern-reply [role=status]:empty {display:none;}
 @media(min-width:901px){
-  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .topbar {display:flex!important;position:relative!important;inset:auto!important;z-index:70;height:auto!important;min-height:54px!important;padding:8px 16px!important;border-bottom:1px solid var(--border)!important;background:var(--surface)!important;justify-content:flex-end!important;}
+  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .topbar {display:flex!important;position:relative!important;inset:auto!important;z-index:70;height:auto!important;min-height:54px!important;padding:8px 16px!important;border-bottom:1px solid var(--border)!important;background:transparent!important;justify-content:flex-end!important;}
   :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .top-actions {position:relative!important;inset:auto!important;padding:0!important;border:0!important;box-shadow:none!important;}
 }
 @media(max-width:900px){
@@ -2409,4 +2409,21 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 }
 #dashboardShell .im-layout .im-transcript .im-message.im-message-continuation{
  margin-top:0!important;padding-top:1px!important;
+}
+
+/* Let mobile chat surfaces reach the visible edge. Keep safe-area padding inside the composer. */
+@media(max-width:900px){
+ :root.eh-mobile-messages body #dashboardShell #pageContent [data-panel="messages"]>.im-layout{
+  height:max(0px,min(var(--im-viewport-height,100dvh),calc(100dvh - var(--im-mobile-top,54px))))!important;
+  max-height:none!important;
+ }
+ :root.eh-mobile-messages body #dashboardShell #pageContent .im-thread .im-composer:not([hidden]){
+  padding-bottom:max(8px,env(safe-area-inset-bottom))!important;
+ }
+ :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) #pageContent{
+  padding:0!important;
+ }
+ :root body #dashboardShell #pageContent #concerns .hud-concern-workspace{
+  border:0!important;
+ }
 }

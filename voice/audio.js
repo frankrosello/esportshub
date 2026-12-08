@@ -61,6 +61,9 @@ export class MicCapture {
     pending = [];
     preRoll = [];
     useWorklet;
+    inputGain = 1;
+    automaticThreshold = false;
+    noiseFloor = 0.002;
     active = false;
     activeUntil = 0;
     onFrame;
@@ -90,6 +93,8 @@ export class MicCapture {
         this.onActivity = options.onActivity;
         this.onLevel = options.onLevel;
         this.useWorklet = options.useWorklet ?? false;
+        this.inputGain = options.inputGain ?? 1;
+        this.automaticThreshold = options.automaticThreshold ?? false;
         this.threshold = options.threshold ?? 0.02;
         this.hangoverSeconds = options.hangoverSeconds ?? 0.3;
         this.deviceId = options.deviceId;
@@ -143,6 +148,8 @@ export class MicCapture {
             // setMonitoring() below can tap what's actually being sent rather than
             // the raw pre-cancellation mic feed - a self-test through the raw feed
             // always howls, whether or not AEC3 is on.
+            const gain = this.inputGain;
+            if (gain !== 1) input = input.map(sample=>Math.max(-1,Math.min(1,sample*gain)));
             monitor?.set(input);
             let sumSquares = 0;
             for (let i = 0; i < input.length; i++)
@@ -150,7 +157,14 @@ export class MicCapture {
             const rms = Math.sqrt(sumSquares / input.length);
             this.onLevel?.(rms);
             const now = this.context.currentTime;
-            if (rms >= this.threshold)
+            let threshold = this.threshold;
+            if (this.automaticThreshold) {
+                threshold = Math.max(.006,Math.min(.06,this.noiseFloor*3));
+                if (rms < threshold && now >= this.activeUntil) {
+                    this.noiseFloor = this.noiseFloor*.98+rms*.02;
+                }
+            }
+            if (rms >= threshold)
                 this.activeUntil = now + this.hangoverSeconds;
             const talking = this.pushToTalk ? this.pttPressed : this.continuous || now < this.activeUntil;
             // Shared audio (music, a video) has its own pauses; keep sending throughout.
@@ -484,6 +498,9 @@ export class AudioPlayer {
     setPlaybackBoost(decibels) {
         const boost = Number.isFinite(decibels) ? Math.max(0, Math.min(12, decibels)) : 0;
         this.voice.gain.value = 10 ** (boost / 20);
+    }
+    supportsOutputSelection() {
+        return typeof this.element?.setSinkId === "function" || typeof this.context.setSinkId === "function";
     }
     setAutoVolume(enabled) {
         this.voice.disconnect();
