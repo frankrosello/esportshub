@@ -20,6 +20,7 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   let socket=null, context=null, player=null, mic=null, closed=false, joined=false, opening=false, muted=false, deafened=false, ptt=false, ownId=null, roster=[], talkers=new Set(), timer=null;
   let volume=1, micGeneration=0, threshold=0.015;
   let openMic=false, noiseSuppression=true, monitoring=false;
+  let localSpeaking=false;
   const room=node('section','eh-native-voice'); room.setAttribute('aria-label','Team voice room');
   const header=node('div','eh-native-voice-head'); const title=node('strong','',teamName||'Team voice'); const state=node('span','eh-native-voice-state','Ready to join'); state.setAttribute('role','status'); header.append(title,state);
   const grid=node('div','eh-native-voice-grid'); const controls=node('div','eh-native-voice-controls');
@@ -65,6 +66,7 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   }
   function setMonitoring(enabled){
     monitoring=!!(enabled&&mic&&player);
+    if(monitoring) setLocalSpeaking(false);
     if(mic){mic.preRoll=[];mic.pending=[];mic.activeUntil=0;}
     mic?.setMonitoring(monitoring,player?.getInputNode());
     preview.textContent=monitoring?'Stop microphone test':'Test microphone';
@@ -73,15 +75,25 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   for(const control of [mute,deafen,pttButton,hold])control.setAttribute('aria-pressed','false');settingsButton.setAttribute('aria-expanded','false');settings.addEventListener('toggle',()=>settingsButton.setAttribute('aria-expanded',String(settings.open)));
   controls.append(join,mute,deafen,pttButton,hold,settingsButton,button('Leave call','hangup',onLeave,'is-leave'));room.append(header,grid,settings,controls);container.replaceChildren(room);
   function update(message){state.textContent=message;state.classList.toggle('is-live',joined);onState(message,joined);}
-  function render(){grid.replaceChildren();if(!roster.length){const idle=node('div','eh-native-voice-idle');idle.append(node('span','eh-native-voice-avatar',String(nickname||'Player').slice(0,2).toUpperCase()),node('strong','',opening?'Connecting…':joined?'Waiting for participants…':'Ready to join'),node('small','eh-muted','EsportsHub sets up your TeamSpeak identity on your first join. Your team channel may require an admin to grant access.'));grid.append(idle);}for(const person of roster){const tile=node('article','eh-native-voice-person'+(talkers.has(person.id)?' is-speaking':''));const name=String(person.name||'Player');const avatar=node('span','eh-native-voice-avatar',name.slice(0,2).toUpperCase());const caption=node('div','eh-native-voice-caption');const isMuted=person.id===ownId?muted:person.inputMuted;const isDeafened=person.id===ownId?deafened:person.outputMuted;caption.append(node('strong','',name+(person.id===ownId?' (you)':'')));if(isDeafened||isMuted){const mark=icon(isDeafened?'deafen':'micOff');mark.setAttribute('aria-label',isDeafened?'Deafened':'Muted');mark.removeAttribute('aria-hidden');caption.append(mark);}tile.append(avatar,caption);tile.setAttribute('aria-label',name+' · '+(isDeafened?'Deafened':isMuted?'Muted':talkers.has(person.id)?'Speaking':'Listening'));grid.append(tile);}room.classList.toggle('is-joined',joined);mute.disabled=deafen.disabled=pttButton.disabled=hold.disabled=!joined;join.disabled=opening||joined;join.hidden=joined;}
+  function render(){grid.replaceChildren();if(!roster.length){const idle=node('div','eh-native-voice-idle');idle.append(node('span','eh-native-voice-avatar',String(nickname||'Player').slice(0,2).toUpperCase()),node('strong','',opening?'Connecting…':joined?'Waiting for participants…':'Ready to join'),node('small','eh-muted','EsportsHub sets up your TeamSpeak identity on your first join. Your team channel may require an admin to grant access.'));grid.append(idle);}for(const person of roster){const speaking=person.id===ownId?localSpeaking:talkers.has(person.id);const tile=node('article','eh-native-voice-person'+(speaking?' is-speaking':''));const name=String(person.name||'Player');const avatar=node('span','eh-native-voice-avatar',name.slice(0,2).toUpperCase());const caption=node('div','eh-native-voice-caption');const isMuted=person.id===ownId?muted:person.inputMuted;const isDeafened=person.id===ownId?deafened:person.outputMuted;caption.append(node('strong','',name+(person.id===ownId?' (you)':'')));if(isDeafened||isMuted){const mark=icon(isDeafened?'deafen':'micOff');mark.setAttribute('aria-label',isDeafened?'Deafened':'Muted');mark.removeAttribute('aria-hidden');caption.append(mark);}tile.append(avatar,caption);tile.setAttribute('aria-label',name+' · '+(isDeafened?'Deafened':isMuted?'Muted':speaking?'Speaking':'Listening'));grid.append(tile);}room.classList.toggle('is-joined',joined);mute.disabled=deafen.disabled=pttButton.disabled=hold.disabled=!joined;join.disabled=opening||joined;join.hidden=joined;}
   function send(type,extra={}){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...extra}));}
-  function stopMic(){micGeneration++;setMonitoring(false);preview.disabled=true;mic?.stop();mic=null;}
+  function setLocalSpeaking(speaking){
+    if(localSpeaking===speaking)return;
+    localSpeaking=speaking;
+    render();
+  }
+  function stopMic(){micGeneration++;setLocalSpeaking(false);setMonitoring(false);preview.disabled=true;mic?.stop();mic=null;}
   async function startMic(){
     const generation=++micGeneration;
     const capture=new MicCapture(context,{
       threshold,hangoverSeconds:.45,useWorklet:true,echoCancellation:true,noiseSuppression,autoGainControl:false,
-      onFrame:pcm=>{if(generation===micGeneration&&joined&&!muted&&!monitoring&&socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<262144)send('sendAudio',{pcm});},
-      onActivity:active=>{if(ownId!=null){if(active)talkers.add(ownId);else talkers.delete(ownId);render();}}
+      onFrame:pcm=>{
+        if(generation!==micGeneration)return;
+        const transmitting=joined&&!muted&&!monitoring&&socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<262144;
+        if(transmitting)send('sendAudio',{pcm});
+        setLocalSpeaking(transmitting);
+      },
+      onActivity:active=>{if(!active&&generation===micGeneration)setLocalSpeaking(false);}
     });
     try{
       await capture.start();
