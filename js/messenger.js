@@ -40,8 +40,8 @@ async function openVoiceSettings(){
  const teamLabel=el('label','','Team');teamLabel.append(teamSelect);const channelLabel=el('label','','Pre-created TeamSpeak voice channel ID');channelLabel.append(channel);roles.append(el('legend','','Roles allowed to join calls'));
  const roleOptions=[['player','Player'],['captain','Captain'],['coach','Coach'],['sub','Substitute (legacy)'],['substitute','Substitute']];
  const roleInputs=new Map();for(const [value,label] of roleOptions){const item=el('label'),input=el('input');input.type='checkbox';input.value=value;roleInputs.set(value,input);item.append(input,document.createTextNode(' '+label));roles.append(item);}
- const identitySection=el('section','eh-panel'),identityStatus=el('p','eh-muted','Looking for existing identity…');identitySection.append(el('h3','','Your TeamSpeak identity'),el('p','eh-muted','EsportsHub account ID: '+uid),identityStatus,el('p','eh-muted','After your existing TeamSpeak UID is approved by an administrator, open your team call’s Audio settings and select Link approved identity.'));
- void import('../voice/identity.js').then(module=>module.existingVoiceUid(uid)).then(value=>{if(dialog.open&&owner()===uid)identityStatus.textContent=value?'TeamSpeak UID: '+value:'No existing identity found in this browser.';}).catch(()=>{identityStatus.textContent='Unable to read existing identity.';});
+ const identitySection=el('section','eh-panel'),identityStatus=el('p','eh-muted','Looking for existing identity…');identitySection.append(el('h3','','Your TeamSpeak identity'),el('p','eh-muted','EsportsHub account ID: '+uid),identityStatus,el('p','eh-muted','New players get an identity on their first join. If TeamSpeak denies channel entry, use the public UID shown in the call to grant channel access. Players with an approved browser identity can still link it in Audio settings.'));
+ void import('../voice/identity.js').then(module=>module.existingVoiceUid(uid)).then(value=>{if(dialog.open&&owner()===uid)identityStatus.textContent=value?'TeamSpeak UID: '+value:'TeamSpeak identity setup happens when the player joins voice.';}).catch(()=>{identityStatus.textContent='Unable to read existing identity.';});
  form.append(teamLabel,channelLabel,roles,el('p','eh-muted','Leave channel ID blank to turn off voice for this team. Existing TeamSpeak server and channel permissions are not changed.'),statusLine,save);dialog.append(heading,form,identitySection,close);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  let teams=[];const isCurrent=()=>dialog.open&&valid(version)&&owner()===uid&&activeViewRole==='admin';
  function showTeam(){const selected=teams.find(team=>team.id===teamSelect.value);channel.value=selected?.channelId||'';for(const [role,input] of roleInputs)input.checked=!!selected?.allowedRoles?.includes(role);save.disabled=!selected;statusLine.textContent='';}
@@ -78,7 +78,7 @@ teamCallButton.onclick=async()=>{
  if(activeVoice){if(activeVoice.team!==id){status.textContent='Leave the current team call before joining another.';return;}layout.classList.add('im-thread-open');setVoiceExpanded(true);return;}
  teamCallButton.disabled=true;
  try{
-  const {mountVoiceRoom}=await import('./voice-room.js?v=6');
+  const {mountVoiceRoom}=await import('./voice-room.js?v=8');
   if(!valid(version)||owner()!==uid||peerId!==id||window.Clerk?.session!==session)throw Error('Your conversation or account changed.');
   const container=el('div','eh-native-voice-container');voiceDock.append(container);voiceDockName.textContent=data.peer.name+' · Voice';voiceDockState.textContent='Ready to join';voiceDock.hidden=false;voiceSidebar.hidden=false;voiceSidebarLabel.textContent=data.peer.name+' · Voice';thread.classList.add('has-voice-call');setVoiceExpanded(true);
   const state={team:id,container,room:null};activeVoice=state;
