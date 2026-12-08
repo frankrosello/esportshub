@@ -28,21 +28,27 @@
 .eh-voice-dock-header .im-icon,.eh-voice-sidebar .im-icon,.im-thread-actions .im-team-call{border-radius:0!important;clip-path:none!important;color:var(--hud-highlight)!important}.eh-voice-dock-header .eh-voice-dock-leave,.eh-voice-sidebar .eh-voice-dock-leave{color:var(--hud-warning)!important}.eh-call-progress>svg{border-radius:0!important}.eh-voice-dock.is-minimized.is-connected .eh-voice-dock-leave{border-radius:0!important;color:var(--hud-warning)!important;background:var(--surface)!important;border-color:var(--hud-warning)!important}
 @media(max-width:650px){.eh-native-voice .eh-native-voice-controls{gap:7px;justify-content:center}.eh-native-voice button.eh-call-control{min-height:48px!important;padding:7px 9px!important;flex:0 1 auto;flex-direction:column!important;gap:3px!important;min-width:59px!important}.eh-native-voice .eh-call-control .eh-call-label{font-size:10px}.eh-native-voice .eh-native-voice-person{border-radius:0!important}.eh-native-voice .eh-call-control .eh-call-circle svg{width:19px;height:19px}}
 
-/* Persistent voice controls in the account area. */
-#sidebar .eh-global-voice{padding:8px;border-top:1px solid var(--border);background:var(--panel);min-width:0}
-#sidebar .eh-global-voice[hidden]{display:none}
+/* Voice has its own row above the account controls. */
+#dashboardShell #sidebar .eh-global-voice{flex:none;min-width:0;width:100%;box-sizing:border-box;margin-top:auto;padding:8px 12px 5px;border-top:1px solid var(--border);background:var(--panel)}
+#dashboardShell #sidebar .eh-global-voice[hidden]{display:none}
+#dashboardShell #sidebar .eh-global-voice:not([hidden])+.eh-account-area{margin-top:0!important}
 .eh-global-voice-head,.eh-global-voice-actions{display:flex;align-items:center;gap:6px}
-.eh-global-voice-actions{margin-top:6px;justify-content:space-between}
-#sidebar .eh-global-voice .eh-global-voice-open{flex:1;min-width:0;width:auto;height:auto;justify-content:flex-start;gap:8px;padding:5px;text-align:left}
-.eh-global-voice-open>svg{flex:none;color:var(--green,#35be82)}
+.eh-global-voice-actions{justify-content:space-between;margin-top:4px}
+#dashboardShell #sidebar .eh-global-voice-open,#dashboardShell #sidebar .eh-global-voice-button{display:grid;place-items:center;min-width:0;height:34px;border:0;border-radius:0;padding:6px;margin:0;background:transparent;color:var(--muted);clip-path:none;box-shadow:none;cursor:pointer}
+#dashboardShell #sidebar .eh-global-voice-open{display:flex;flex:1;justify-content:flex-start;gap:8px;height:auto;text-align:left}
+#dashboardShell #sidebar .eh-global-voice-button{flex:0 0 32px;width:32px}
+#dashboardShell #sidebar .eh-global-voice-actions .eh-global-voice-button{flex:1}
+#dashboardShell #sidebar :is(.eh-global-voice-open,.eh-global-voice-button):hover{color:var(--hud-highlight);background:var(--accent-bg)}
+.eh-global-voice :is(svg){flex:none;width:20px;height:20px}
+.eh-global-voice-open>svg,.eh-global-voice-copy strong{color:var(--green,#35be82)}
 .eh-global-voice-copy{min-width:0;display:grid;gap:3px}
-.eh-global-voice-copy strong{font-size:12px;color:var(--green,#35be82)}
+.eh-global-voice-copy strong{font-size:12px}
 .eh-global-voice-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-.eh-global-voice-actions .eh-icon-action{flex:1;min-width:0}
-.eh-global-voice .eh-icon-action[aria-pressed=true],.eh-global-voice .eh-global-voice-leave{color:var(--red,#d75b69)}
+#dashboardShell #sidebar .eh-global-voice :is([aria-pressed=true],.eh-global-voice-leave){color:var(--red,#d75b69)}
 .eh-global-voice.is-speaking .eh-global-voice-open>svg{filter:drop-shadow(0 0 3px var(--green,#35be82))}
 @media(min-width:901px){
- #dashboardShell.eh-sidebar-collapsed .eh-global-voice-head,#dashboardShell.eh-sidebar-collapsed .eh-global-voice-actions{flex-wrap:wrap;justify-content:center}
+ #dashboardShell.eh-sidebar-collapsed #sidebar .eh-global-voice{padding-inline:4px}
+ #dashboardShell.eh-sidebar-collapsed .eh-global-voice-head,#dashboardShell.eh-sidebar-collapsed .eh-global-voice-actions{flex-wrap:wrap;justify-content:center;gap:2px}
  #dashboardShell.eh-sidebar-collapsed .eh-global-voice-copy{display:none}
- #dashboardShell.eh-sidebar-collapsed #sidebar .eh-global-voice-open,#dashboardShell.eh-sidebar-collapsed .eh-global-voice-actions button{flex:0 0 28px;justify-content:center}
+ #dashboardShell.eh-sidebar-collapsed #sidebar .eh-global-voice :is(.eh-global-voice-open,.eh-global-voice-button){flex:0 0 28px;justify-content:center}
 }

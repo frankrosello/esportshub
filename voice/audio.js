@@ -367,6 +367,9 @@ export async function pickAudioOutputDevice() {
  */
 export class AudioPlayer {
     nextTime = 0;
+    playbackLead = 0.04;
+    lastFrameAt = 0;
+    lastUnderrunAt = 0;
     // null where media elements can't switch devices (Android Chrome/Firefox):
     // there the detour buys nothing and its <audio> element stays silent.
     destination = null;
@@ -414,7 +417,7 @@ export class AudioPlayer {
     }
     playFrame(base64Pcm) {
         const now = this.context.currentTime;
-        if (this.nextTime > now + 0.24) return;
+        if (this.nextTime > now + 0.18) return;
         const int16 = base64ToInt16(base64Pcm);
         const frames = int16.length / 2;
         if (frames <= 0)
@@ -430,14 +433,24 @@ export class AudioPlayer {
         source.buffer = buffer;
         source.connect(this.voice);
         if (this.nextTime < now + 0.005) {
-            // Allow uneven frame arrivals without building a long backlog.
-            this.nextTime = now + 0.08;
+            const continuing = this.nextTime > 0 && now - this.lastFrameAt < 0.24;
+            if (continuing) {
+                this.playbackLead = Math.min(0.12, this.playbackLead + 0.02);
+                this.lastUnderrunAt = now;
+            } else if (now - this.lastUnderrunAt > 8) {
+                this.playbackLead = Math.max(0.04, this.playbackLead - 0.02);
+            }
+            this.nextTime = now + this.playbackLead;
         }
+        this.lastFrameAt = now;
         source.start(this.nextTime);
         this.nextTime += frames / SAMPLE_RATE;
     }
     reset() {
         this.nextTime = 0;
+        this.playbackLead = 0.04;
+        this.lastFrameAt = 0;
+        this.lastUnderrunAt = 0;
     }
     /** Playback volume as linear gain (1 = unity/0dB). */
     setVolume(gain) {
