@@ -23,6 +23,8 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   let volume=1, micGeneration=0, threshold=0.010;
   let openMic=false, noiseSuppression=true, monitoring=false;
   let localSpeaking=false;
+  let avatarRequest=null, avatarTimer=null, avatarDisplay=false;
+  const avatarImages=new Map(), requestedAvatars=new Set();
   const room=node('section','eh-native-voice'); room.setAttribute('aria-label','Team voice room');
   const header=node('div','eh-native-voice-head'); const title=node('strong','',teamName||'Team voice'); const state=node('span','eh-native-voice-state','Ready to join'); state.setAttribute('role','status'); header.append(title,state);
   const grid=node('div','eh-native-voice-grid');
@@ -86,7 +88,41 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   for(const control of [mute,deafen,pttButton,hold])control.setAttribute('aria-pressed','false');settingsButton.setAttribute('aria-expanded','false');settings.addEventListener('toggle',()=>settingsButton.setAttribute('aria-expanded',String(settings.open)));
   controls.append(join,mute,deafen,pttButton,hold,settingsButton,button('Leave call','hangup',onLeave,'is-leave'));room.append(header,grid,settings,controls);container.replaceChildren(room);
   function update(message){state.textContent=message;state.classList.toggle('is-live',joined);onState(message,joined);}
-  function render(){grid.replaceChildren();if(!roster.length){const idle=node('div','eh-native-voice-idle');idle.append(node('span','eh-native-voice-avatar',String(nickname||'Player').slice(0,2).toUpperCase()),node('strong','',opening?'Connecting…':joined?'Waiting for participants…':'Ready to join'),node('small','eh-muted','EsportsHub sets up your TeamSpeak identity on your first join. Your team channel may require an admin to grant access.'));grid.append(idle);}for(const person of roster){const speaking=person.id===ownId?localSpeaking:talkers.has(person.id);const tile=node('article','eh-native-voice-person'+(speaking?' is-speaking':''));const name=String(person.name||'Player');const avatar=node('span','eh-native-voice-avatar',name.slice(0,2).toUpperCase());const caption=node('div','eh-native-voice-caption');const isMuted=person.id===ownId?muted:person.inputMuted;const isDeafened=person.id===ownId?deafened:person.outputMuted;caption.append(node('strong','',name+(person.id===ownId?' (you)':'')));if(isDeafened||isMuted){const mark=icon(isDeafened?'deafen':'micOff');mark.setAttribute('aria-label',isDeafened?'Deafened':'Muted');mark.removeAttribute('aria-hidden');caption.append(mark);}if(Number.isFinite(person.voiceJoinedAt)){const elapsed=node('small','eh-muted',formatVoiceDuration(person.voiceJoinedAt));elapsed.dataset.voiceJoinedAt=person.voiceJoinedAt;elapsed.title='Time in channel';caption.append(elapsed);}tile.append(avatar,caption);tile.setAttribute('aria-label',name+' · '+(isDeafened?'Deafened':isMuted?'Muted':speaking?'Speaking':'Listening'));grid.append(tile);}room.classList.toggle('is-joined',joined);mute.disabled=deafen.disabled=pttButton.disabled=hold.disabled=!joined;join.disabled=opening||joined;join.hidden=joined;}
+  function playerAvatar(initials, imageUrl){
+    const avatar=node('span','eh-native-voice-avatar',initials);
+    if(!imageUrl)return avatar;
+    const image=node('img');
+    image.alt='';image.referrerPolicy='no-referrer';
+    image.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:inherit';
+    image.onerror=()=>avatar.replaceChildren(document.createTextNode(initials));
+    image.src=imageUrl;
+    avatar.replaceChildren(image);
+    return avatar;
+  }
+  function requestRosterAvatar(){
+    if(!joined||!avatarDisplay||avatarRequest)return;
+    for(const person of roster){
+      if((person.id===ownId&&avatarUrl)||!(/^[a-f0-9]{32}$/i.test(person.avatarHash)))continue;
+      const hash=person.avatarHash.toLowerCase(), key=person.id+':'+hash;
+      if(requestedAvatars.has(key))continue;
+      requestedAvatars.add(key);
+      avatarRequest={id:person.id,hash};
+      send('getVoiceAvatar',{clientId:person.id});
+      avatarTimer=setTimeout(()=>{avatarRequest=null;requestRosterAvatar();},8500);
+      return;
+    }
+  }
+  function receiveAvatar(message){
+    if(!avatarRequest||message.clientId!==avatarRequest.id||message.hash!==avatarRequest.hash||
+       !['image/png','image/jpeg','image/gif','image/webp'].includes(message.mime)||
+       typeof message.data!=='string'||message.data.length>437000||!(/^[A-Za-z0-9+/]+={0,2}$/.test(message.data)))return;
+    if(roster.some(person=>person.id===message.clientId&&person.avatarHash?.toLowerCase()===message.hash)){
+      avatarImages.set(message.clientId+':'+message.hash,'data:'+message.mime+';base64,'+message.data);
+      render();
+    }
+    clearTimeout(avatarTimer);avatarRequest=null;requestRosterAvatar();
+  }
+  function render(){grid.replaceChildren();if(!roster.length){const idle=node('div','eh-native-voice-idle');idle.append(playerAvatar(String(nickname||'Player').slice(0,2).toUpperCase(),avatarUrl),node('strong','',opening?'Connecting…':joined?'Waiting for participants…':'Ready to join'),node('small','eh-muted','EsportsHub sets up your TeamSpeak identity on your first join. Your team channel may require an admin to grant access.'));grid.append(idle);}for(const person of roster){const speaking=person.id===ownId?localSpeaking:talkers.has(person.id);const tile=node('article','eh-native-voice-person'+(speaking?' is-speaking':''));const name=String(person.name||'Player');const imageUrl=(person.id===ownId&&avatarUrl)||avatarImages.get(person.id+':'+person.avatarHash?.toLowerCase());const avatar=playerAvatar(name.slice(0,2).toUpperCase(),imageUrl);const caption=node('div','eh-native-voice-caption');const isMuted=person.id===ownId?muted:person.inputMuted;const isDeafened=person.id===ownId?deafened:person.outputMuted;caption.append(node('strong','',name+(person.id===ownId?' (you)':'')));if(isDeafened||isMuted){const mark=icon(isDeafened?'deafen':'micOff');mark.setAttribute('aria-label',isDeafened?'Deafened':'Muted');mark.removeAttribute('aria-hidden');caption.append(mark);}if(Number.isFinite(person.voiceJoinedAt)){const elapsed=node('small','eh-muted',formatVoiceDuration(person.voiceJoinedAt));elapsed.dataset.voiceJoinedAt=person.voiceJoinedAt;elapsed.title='Time in channel';caption.append(elapsed);}tile.append(avatar,caption);tile.setAttribute('aria-label',name+' · '+(isDeafened?'Deafened':isMuted?'Muted':speaking?'Speaking':'Listening'));grid.append(tile);}room.classList.toggle('is-joined',joined);mute.disabled=deafen.disabled=pttButton.disabled=hold.disabled=!joined;join.disabled=opening||joined;join.hidden=joined;}
   function send(type,extra={}){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...extra}));}
   function setLocalSpeaking(speaking){
     if(localSpeaking===speaking)return;
@@ -121,13 +157,13 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     mute.setAttribute('aria-pressed',String(muted));render();
   }
   async function toggleMic(){if(!joined)return;if(mic){stopMic();muted=true;send('setInputMuted',{muted:true});setControl(mute,'Unmute','micOff');}else await startMic();mute.setAttribute('aria-pressed',String(muted));render();}
-  function cleanup(){clearTimeout(timer);stopMic();if(socket){const old=socket;socket=null;try{old.close();}catch{}}player?.dispose();player=null;if(context){void context.close().catch(()=>{});context=null;}joined=false;opening=false;ownId=null;roster=[];talkers.clear();render();}
+  function cleanup(){clearTimeout(timer);clearTimeout(avatarTimer);avatarRequest=null;avatarDisplay=false;avatarImages.clear();requestedAvatars.clear();stopMic();if(socket){const old=socket;socket=null;try{old.close();}catch{}}player?.dispose();player=null;if(context){void context.close().catch(()=>{});context=null;}joined=false;opening=false;ownId=null;roster=[];talkers.clear();render();}
   async function connect(registerOnly=false){if(closed||opening||joined)return;opening=true;render();update('Authorizing…');
     try{const existing=registerOnly?existingVoiceIdentity(userId):null;if(registerOnly&&!existing)throw Error('No existing identity found in this browser.');if(!registerOnly){context=new AudioContext({sampleRate:48000});player=new AudioPlayer(context);player.setVolume(deafened?0:volume);player.unlock();void context.resume().catch(()=>{});}const ticket=await authorize();if(closed)return;if(typeof ticket!=='string'||!ticket)throw Error('Voice authorization unavailable.');const ws=new WebSocket('wss://'+new URL(gatewayOrigin).host+'/ws',['eh-voice-v1',ticket]);socket=ws;
       timer=setTimeout(()=>{if(socket===ws&&!joined){cleanup();update('Voice connection timed out. Try joining again.');}},20000);
       ws.onopen=()=>{if(socket!==ws||closed)return;if(ws.protocol!=='eh-voice-v1'){cleanup();update('Gateway does not support native calls.');}};
       let hello=false;
-      ws.onmessage=event=>{if(socket!==ws||closed||typeof event.data!=='string')return;let msg;try{msg=JSON.parse(event.data);}catch{return;}switch(msg.type){case 'hello':if(hello)return;hello=true;if(msg.identityRegistration!==true){cleanup();update('Identity-aware gateway update required.');return;}if(registerOnly){send('registerIdentity',{identity:existing});update('Linking approved identity…');}else{send('connect',{nickname:teamSpeakNickname(nickname,userId)});update('Joining TeamSpeak…');}break;case 'identityRegistration':if(!registerOnly)return;cleanup();update(msg.ok?'Existing identity linked. Join voice when ready.':'Identity not approved. Contact your administrator.');break;case 'connected':break;case 'channels':if(registerOnly||!Array.isArray(msg.clients)||!msg.clients.some(c=>c.id===msg.ownClientId))return;roster=msg.clients.filter(c=>!c.isQuery);ownId=msg.ownClientId;if(!joined){joined=true;opening=false;clearTimeout(timer);update('Voice connected');void startMic();if(msg.avatarSyncEnabled&&avatarUrl){void prepareVoiceAvatar(avatarUrl).then(image=>{if(image&&joined&&socket===ws)send('syncOwnAvatar',{image});}).catch(()=>{});}}render();break;case 'talkers':if(Array.isArray(msg.clients)){talkers=new Set(msg.clients);render();}break;case 'audioOut':if(joined&&!deafened&&typeof msg.pcm==='string'){try{player?.playFrame(msg.pcm);}catch{}}break;case 'error':cleanup();update(String(msg.message||'Gateway connection failed.').slice(0,200));break;case 'disconnected':cleanup();update('Disconnected from TeamSpeak.');break;}};
+      ws.onmessage=event=>{if(socket!==ws||closed||typeof event.data!=='string')return;let msg;try{msg=JSON.parse(event.data);}catch{return;}switch(msg.type){case 'hello':if(hello)return;hello=true;if(msg.identityRegistration!==true){cleanup();update('Identity-aware gateway update required.');return;}if(registerOnly){send('registerIdentity',{identity:existing});update('Linking approved identity…');}else{send('connect',{nickname:teamSpeakNickname(nickname,userId)});update('Joining TeamSpeak…');}break;case 'identityRegistration':if(!registerOnly)return;cleanup();update(msg.ok?'Existing identity linked. Join voice when ready.':'Identity not approved. Contact your administrator.');break;case 'connected':break;case 'voiceAvatar':receiveAvatar(msg);break;case 'channels':if(registerOnly||!Array.isArray(msg.clients)||!msg.clients.some(c=>c.id===msg.ownClientId))return;roster=msg.clients.filter(c=>!c.isQuery);avatarDisplay=msg.voiceAvatarDisplay===true;ownId=msg.ownClientId;if(!joined){joined=true;opening=false;clearTimeout(timer);update('Voice connected');void startMic();if(msg.avatarSyncEnabled&&avatarUrl){void prepareVoiceAvatar(avatarUrl).then(image=>{if(image&&joined&&socket===ws)send('syncOwnAvatar',{image});}).catch(()=>{});}}render();requestRosterAvatar();break;case 'talkers':if(Array.isArray(msg.clients)){talkers=new Set(msg.clients);render();}break;case 'audioOut':if(joined&&!deafened&&typeof msg.pcm==='string'){try{player?.playFrame(msg.pcm);}catch{}}break;case 'error':cleanup();update(String(msg.message||'Gateway connection failed.').slice(0,200));break;case 'disconnected':cleanup();update('Disconnected from TeamSpeak.');break;}};
       ws.onerror=()=>{if(socket===ws){cleanup();update('Could not reach the voice service. Try joining again.');}};ws.onclose=event=>{if(socket===ws){cleanup();update(event.reason||'Disconnected. Join again to reconnect.');}};
     }catch(error){if(!closed){cleanup();update(error.message||'Unable to connect.');}}
   }
