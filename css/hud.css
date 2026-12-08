@@ -1748,8 +1748,8 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 .im-thread.has-conversation:has(.im-status:empty) {grid-template-rows:auto auto minmax(0,1fr) auto;}
 @media(min-width:901px) {
   :root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) .topbar {
-    display:flex!important; position:relative!important; inset:auto!important; z-index:70; height:auto!important; min-height:54px!important;
-    padding:8px 16px!important; border-bottom:1px solid var(--border)!important;
+    display:flex!important; position:relative!important; inset:auto!important; z-index:70; height:auto!important; min-height:42px!important;
+    padding:2px 16px!important; border-bottom:1px solid var(--border)!important;
     background:transparent!important; justify-content:flex-end!important;
   }
   :root body #dashboardShell:has([data-panel="messages"]:not(.hidden)) .top-actions {
@@ -1860,7 +1860,7 @@ body :is(#profileDialog,#profileEditorCard) :is(.eh-profile-rank-badge,.eh-rank-
 #concerns .hud-concern-reply .eh-document {min-height:70px!important;}
 #concerns .hud-concern-reply [role=status]:empty {display:none;}
 @media(min-width:901px){
-  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .topbar {display:flex!important;position:relative!important;inset:auto!important;z-index:70;height:auto!important;min-height:54px!important;padding:8px 16px!important;border-bottom:1px solid var(--border)!important;background:transparent!important;justify-content:flex-end!important;}
+  :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .topbar {display:flex!important;position:relative!important;inset:auto!important;z-index:70;height:auto!important;min-height:42px!important;padding:2px 16px!important;border-bottom:1px solid var(--border)!important;background:transparent!important;justify-content:flex-end!important;}
   :root body #dashboardShell:has([data-panel="concerns"]:not(.hidden)) .top-actions {position:relative!important;inset:auto!important;padding:0!important;border:0!important;box-shadow:none!important;}
 }
 @media(max-width:900px){
@@ -2425,5 +2425,29 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  }
  :root body #dashboardShell #pageContent #concerns .hud-concern-workspace{
   border:0!important;
+ }
+}
+
+
+/* Align the desktop sidebar and workspace below the shared notification row. */
+@media(min-width:901px){
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)){
+  --chat-header-height:42px;
+  position:relative;
+  padding-top:var(--chat-header-height)!important;
+ }
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .topbar{
+  position:absolute!important;
+  inset:0 0 auto!important;
+  height:var(--chat-header-height)!important;
+  box-sizing:border-box;
+ }
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .main-column{
+  padding-top:0!important;
+ }
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) #sidebar{
+  margin-top:0!important;
+  top:var(--chat-header-height)!important;
+  height:calc(100dvh - var(--chat-header-height) - 12px)!important;
  }
 }

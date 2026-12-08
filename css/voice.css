@@ -104,7 +104,7 @@
 .eh-voice-custom-controls{padding-top:12px}
 .eh-voice-settings-controls .eh-voice-setting-row{padding:8px 0}
 .eh-voice-settings-controls :is(.eh-voice-setting-row,.eh-voice-custom-controls)[hidden]{display:none!important}
-#dashboardShell input.eh-voice-switch{appearance:none!important;width:34px!important;height:18px!important;min-width:34px!important;padding:0!important;margin:0!important;border:1px solid var(--border)!important;border-radius:0!important;background:var(--surface-alt)!important;cursor:pointer;position:relative}
+#dashboardShell input.eh-voice-switch{appearance:none!important;box-sizing:border-box;flex:none;width:34px!important;min-width:34px!important;max-width:34px!important;height:18px!important;min-height:18px!important;max-height:18px!important;padding:0!important;margin:0!important;border:1px solid var(--border)!important;border-radius:0!important;background:var(--surface-alt)!important;cursor:pointer;position:relative}
 #dashboardShell input.eh-voice-switch::before{content:'';position:absolute;width:10px;height:10px;top:3px;left:3px;background:var(--muted);transition:transform .12s ease}
 #dashboardShell input.eh-voice-switch:checked{border-color:var(--hud-highlight)!important;background:var(--accent-bg)!important}
 #dashboardShell input.eh-voice-switch:checked::before{transform:translateX(16px);background:var(--hud-highlight)}
