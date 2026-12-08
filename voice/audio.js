@@ -5,6 +5,23 @@
 // for the server -> speakers direction (already decoded/mixed for us).
 export const SAMPLE_RATE = 48000;
 export const FRAME_SAMPLES = 960; // 20ms @ 48kHz
+const PLAYBACK_LIMITER_RANGE = 6;
+const PLAYBACK_LIMITER_KNEE = 0.8;
+const PLAYBACK_PEAK_CEILING = 0.98;
+
+function playbackLimiterCurve() {
+    const curve = new Float32Array(4097);
+    const headroom = PLAYBACK_PEAK_CEILING - PLAYBACK_LIMITER_KNEE;
+    for (let i = 0; i < curve.length; i++) {
+        const sample = (2 * i / (curve.length - 1) - 1) * PLAYBACK_LIMITER_RANGE;
+        const magnitude = Math.abs(sample);
+        const limited = magnitude <= PLAYBACK_LIMITER_KNEE
+            ? magnitude
+            : PLAYBACK_LIMITER_KNEE + headroom * (1 - Math.exp(-(magnitude - PLAYBACK_LIMITER_KNEE) / headroom));
+        curve[i] = Math.sign(sample) * limited;
+    }
+    return curve;
+}
 function int16ToBase64(samples) {
     const bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
     let binary = "";
@@ -375,6 +392,8 @@ export class AudioPlayer {
     destination = null;
     element = null;
     gain;
+    limiterInput;
+    limiter;
     // Voice frames only (not test tone, clicks or mic monitoring), so the
     // leveler can sit between them and the volume gain.
     voice;
@@ -385,6 +404,12 @@ export class AudioPlayer {
     constructor(context) {
         this.context = context;
         this.gain = context.createGain();
+        this.limiterInput = context.createGain();
+        this.limiterInput.gain.value = 1 / PLAYBACK_LIMITER_RANGE;
+        this.limiter = context.createWaveShaper();
+        this.limiter.curve = playbackLimiterCurve();
+        this.gain.connect(this.limiterInput);
+        this.limiterInput.connect(this.limiter);
         this.voice = context.createGain();
         // "Automatic volume leveling": evens out loud and quiet speakers. Browsers
         // add their own makeup gain, so quiet voices come up too.
@@ -398,11 +423,11 @@ export class AudioPlayer {
         this.leveler.connect(this.gain);
         this.voice.connect(this.gain);
         if (!("setSinkId" in HTMLMediaElement.prototype)) {
-            this.gain.connect(context.destination);
+            this.limiter.connect(context.destination);
             return;
         }
         this.destination = context.createMediaStreamDestination();
-        this.gain.connect(this.destination);
+        this.limiter.connect(this.destination);
         this.element = document.createElement("audio");
         this.element.autoplay = true;
         this.element.srcObject = this.destination.stream;
@@ -456,6 +481,10 @@ export class AudioPlayer {
     setVolume(gain) {
         this.gain.gain.value = gain;
     }
+    setPlaybackBoost(decibels) {
+        const boost = Number.isFinite(decibels) ? Math.max(0, Math.min(12, decibels)) : 0;
+        this.voice.gain.value = 10 ** (boost / 20);
+    }
     setAutoVolume(enabled) {
         this.voice.disconnect();
         this.voice.connect(enabled ? this.leveler : this.gain);
@@ -497,7 +526,7 @@ export class AudioPlayer {
         };
         const sink = this.context.createGain();
         sink.gain.value = 0;
-        this.gain.connect(tap);
+        this.limiter.connect(tap);
         tap.connect(sink);
         sink.connect(this.context.destination);
         this.aecTap = tap;
@@ -505,7 +534,7 @@ export class AudioPlayer {
     }
     detachAecRenderTap() {
         if (this.aecTap) {
-            this.gain.disconnect(this.aecTap);
+            this.limiter.disconnect(this.aecTap);
             this.aecTap.disconnect();
             this.aecTap = null;
         }
@@ -529,6 +558,8 @@ export class AudioPlayer {
         this.voice.disconnect();
         this.leveler.disconnect();
         this.gain.disconnect();
+        this.limiterInput.disconnect();
+        this.limiter.disconnect();
         if (!this.element)
             return;
         this.element.pause();
