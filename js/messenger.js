@@ -2,6 +2,15 @@
 (()=>{
 'use strict';
 const panel=document.querySelector('[data-panel="messages"]');if(!panel)return;
+const chatToolbar=document.querySelector('#dashboardShell .top-actions');
+if(chatToolbar&&typeof ResizeObserver==='function'){
+ const shell=document.getElementById('dashboardShell');
+ const toolbarSize=new ResizeObserver(()=>{
+  const width=Math.ceil(chatToolbar.getBoundingClientRect().width);
+  if(width>0)shell.style.setProperty('--chat-tools-width',width+'px');
+ });
+ toolbarSize.observe(chatToolbar);
+}
 const el=(tag,cls='',text='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node;};
 const icons={"send":"<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"/>","star":"<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z\"/>","back":"<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18\"/>","emoji":"<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z\"/>","block":"<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636\"/>","plus":"<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 4.5v15m7.5-7.5h-15\"/>"};
 icons.phone='<path d="M22 16.9v3a2 2 0 0 1-2.2 2C10 20.8 3.2 14 2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.6 3.5a2 2 0 0 1-.6 1.9L7.9 10.4a16 16 0 0 0 5.7 5.7l1.3-1.2a2 2 0 0 1 1.9-.6l3.5.6a2 2 0 0 1 1.7 2Z" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -126,7 +135,7 @@ globalVoiceOpen.onclick=()=>void returnToActiveVoice();
 function syncGlobalVoiceControls(state,{muted,deafened,speaking}){
  if(activeVoice!==state)return;
  globalMute.setAttribute('aria-pressed',String(muted));
- globalMute.setAttribute('aria-label',muted?'Unmute microphone':'Mute microphone');
+ globalMute.disabled=deafened;globalMute.setAttribute('aria-label',deafened?'Muted while deafened':muted?'Unmute microphone':'Mute microphone');
  globalMute.title=globalMute.getAttribute('aria-label');
  globalDeafen.setAttribute('aria-pressed',String(deafened));
  globalDeafen.setAttribute('aria-label',deafened?'Undeafen':'Deafen');
@@ -174,7 +183,7 @@ const voiceDock=el('section','eh-voice-dock');voiceDock.hidden=true;voiceDock.se
 const voiceDockHeader=el('header','eh-voice-dock-header'),voiceDockTitle=el('div','eh-voice-dock-title'),voiceDockName=el('strong'),voiceDockState=el('small','eh-muted','Connecting…'),voiceDockMinimize=iconButton('Hide Call','collapse'),voiceDockLeave=iconButton('Leave Call','hangup');voiceDockMinimize.classList.add('eh-voice-dock-minimize');voiceDockLeave.classList.add('eh-voice-dock-leave');voiceDockState.setAttribute('role','status');voiceDockTitle.append(voiceDockName,voiceDockState);voiceDockHeader.append(voiceDockTitle,voiceDockMinimize,voiceDockLeave);voiceDock.append(voiceDockHeader);
 const voiceProgress=iconButton('Return to call','phone'),voiceProgressText=el('span','eh-call-progress-text'),voiceProgressLabel=el('strong','','Call in progress'),voiceProgressTimer=el('small','','00:00');voiceProgress.classList.add('eh-call-progress');voiceProgressText.append(voiceProgressLabel,voiceProgressTimer);voiceProgress.append(voiceProgressText);voiceDockHeader.prepend(voiceProgress);
 const voiceSidebar=el('div','eh-voice-sidebar'),voiceSidebarLabel=el('button','eh-btn tiny eh-voice-sidebar-open'),voiceSidebarLeave=iconButton('Leave Call','hangup');voiceSidebarLeave.classList.add('eh-voice-dock-leave');voiceSidebar.hidden=true;voiceSidebarLabel.type=voiceSidebarLeave.type='button';voiceSidebar.append(voiceSidebarLabel,voiceSidebarLeave);aside.append(voiceSidebar);
-const voiceStyle=document.createElement('link');voiceStyle.rel='stylesheet';voiceStyle.href=new URL('css/voice.css?v=voice-spatial-1',document.baseURI).href;document.head.append(voiceStyle);
+const voiceStyle=document.createElement('link');voiceStyle.rel='stylesheet';voiceStyle.href=new URL('css/voice.css?v=voice-status-1',document.baseURI).href;document.head.append(voiceStyle);
 function setVoiceExpanded(expanded){voiceDock.classList.toggle('is-minimized',!expanded);const label=expanded?'Hide Call':'Show Call';voiceDockMinimize.title=label;voiceDockMinimize.setAttribute('aria-label',label);voiceDockMinimize.setAttribute('aria-expanded',String(expanded));fitHeight();}
 function makeVoiceClock(serverNow){return Number.isFinite(serverNow)?{serverNow,receivedAt:performance.now()}:null;}
 function voiceClockNow(clock){return clock?clock.serverNow+performance.now()-clock.receivedAt:Date.now();}
@@ -199,7 +208,7 @@ teamCallButton.onclick=async()=>{
  if(activeVoice){if(activeVoice.team!==id){status.textContent='Leave the current team call before joining another.';return;}layout.classList.add('im-thread-open');setVoiceExpanded(true);return;}
  teamCallButton.disabled=true;
  try{
-  const {mountVoiceRoom}=await import('./voice-room.js?v=22');
+  const {mountVoiceRoom}=await import('./voice-room.js?v=23');
   if(!valid(version)||owner()!==uid||peerId!==id||window.Clerk?.session!==session)throw Error('Your conversation or account changed.');
   const container=el('div','eh-native-voice-container');voiceDock.append(container);voiceDockName.textContent=data.peer.name+' · Voice';voiceDockState.textContent='Ready to join';voiceDock.hidden=false;voiceSidebar.hidden=false;voiceSidebarLabel.textContent=data.peer.name+' · Voice';thread.classList.add('has-voice-call');setVoiceExpanded(true);
   const state={team:id,teamName:data.peer.name,container,room:null};activeVoice=state;
