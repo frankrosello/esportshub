@@ -2429,25 +2429,44 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 }
 
 
-/* Align the desktop sidebar and workspace below the shared notification row. */
+/* Align the workspace to the standard desktop sidebar inset. */
 @media(min-width:901px){
  :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)){
-  --chat-header-height:42px;
+  --chat-desktop-inset:12px;
+  --chat-tools-space:148px;
   position:relative;
-  padding-top:var(--chat-header-height)!important;
  }
  :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .topbar{
   position:absolute!important;
-  inset:0 0 auto!important;
-  height:var(--chat-header-height)!important;
-  box-sizing:border-box;
+  inset:var(--chat-desktop-inset) var(--chat-desktop-inset) auto auto!important;
+  height:54px!important;
+  padding:0 12px!important;
+  border:0!important;
+  align-items:center;
  }
  :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .main-column{
-  padding-top:0!important;
+  padding:var(--chat-desktop-inset) var(--chat-desktop-inset) var(--chat-desktop-inset) 0!important;
+  box-sizing:border-box;
  }
- :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) #sidebar{
-  margin-top:0!important;
-  top:var(--chat-header-height)!important;
-  height:calc(100dvh - var(--chat-header-height) - 12px)!important;
+ :root body #dashboardShell #pageContent :is([data-panel="messages"]>.im-layout,#concerns .hud-concern-workspace){
+  height:calc(100dvh - 2 * var(--chat-desktop-inset,12px))!important;
+  box-sizing:border-box;
+ }
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .top-actions .eh-role-view>label,
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .top-actions .eh-notification-label{
+  display:none!important;
+ }
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .top-actions #notificationsButton{
+  width:64px!important;
+  min-width:64px!important;
+ }
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)):has(.eh-role-view:not(.hidden):not([hidden])){
+  --chat-tools-space:238px;
+ }
+ :root body #dashboardShell:has(:is([data-panel="messages"],[data-panel="concerns"]):not(.hidden)) .top-actions #roleViewSelect{
+  width:80px!important;
+ }
+ :root body #dashboardShell #pageContent :is(.im-thread-heading,#concerns .hud-concern-detail .eh-conversation-thread>.eh-row){
+  padding-inline-end:var(--chat-tools-space,14px)!important;
  }
 }
