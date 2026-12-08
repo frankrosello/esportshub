@@ -51,6 +51,34 @@ async function openVoiceSettings(){
 }
 let voiceReady=false,voiceGateway='',voiceCheck=0;
 let activeVoice=null;
+const teamVoiceStatus=el('p','eh-muted');
+teamVoiceStatus.hidden=true;
+let teamCallPresence=null, presenceInFlight=false, lastPresenceCheck=0, lastPresenceTeam='';
+function drawTeamVoicePresence(){
+ const visible=teamCallPresence?.team===peerId&&!!teamCallPresence.count&&voiceReady&&data?.canSend;
+ teamVoiceStatus.hidden=!visible;
+ if(visible)teamVoiceStatus.textContent='Call in progress · '+teamCallPresence.count+' in voice · '+voiceDuration(teamCallPresence.startedAt);
+}
+async function checkTeamVoicePresence(){
+ if(s.currentPage!=='messages'||document.hidden||!voiceReady||!data?.canSend||!isGroup(peerId)||!online()||presenceInFlight)return;
+ if(Date.now()-lastPresenceCheck<14000&&lastPresenceTeam===peerId)return;
+ const id=peerId,version=generation;
+ presenceInFlight=true;lastPresenceCheck=Date.now();lastPresenceTeam=id;
+ try{
+  const auth=await call(threadPath(id)+'/voice/authorize','POST',{});
+  if(!valid(version)||peerId!==id||auth?.authorized!==true||auth.teamId!==id.slice(5)||typeof auth.ticket!=='string')return;
+  const {readVoicePresence}=await import('../voice/presence.js');
+  const result=await readVoicePresence(voiceGateway,auth.ticket);
+  if(valid(version)&&peerId===id){
+   teamCallPresence=result?{team:id,count:result.count,startedAt:result.startedAt}:null;
+   drawTeamVoicePresence();
+  }
+ }catch{
+  if(valid(version)&&peerId===id){teamCallPresence=null;drawTeamVoicePresence();}
+ }finally{presenceInFlight=false;}
+}
+setInterval(drawTeamVoicePresence,1000);
+setInterval(()=>void checkTeamVoicePresence(),15000);
 const voiceDock=el('section','eh-voice-dock');voiceDock.hidden=true;voiceDock.setAttribute('aria-label','Team voice call');
 const voiceDockHeader=el('header','eh-voice-dock-header'),voiceDockTitle=el('div','eh-voice-dock-title'),voiceDockName=el('strong'),voiceDockState=el('small','eh-muted','Connecting…'),voiceDockMinimize=iconButton('Hide Call','collapse'),voiceDockLeave=iconButton('Leave Call','hangup');voiceDockMinimize.classList.add('eh-voice-dock-minimize');voiceDockLeave.classList.add('eh-voice-dock-leave');voiceDockState.setAttribute('role','status');voiceDockTitle.append(voiceDockName,voiceDockState);voiceDockHeader.append(voiceDockTitle,voiceDockMinimize,voiceDockLeave);voiceDock.append(voiceDockHeader);
 const voiceProgress=iconButton('Return to call','phone'),voiceProgressText=el('span','eh-call-progress-text'),voiceProgressLabel=el('strong','','Call in progress'),voiceProgressTimer=el('small','','00:00');voiceProgress.classList.add('eh-call-progress');voiceProgressText.append(voiceProgressLabel,voiceProgressTimer);voiceProgress.append(voiceProgressText);voiceDockHeader.prepend(voiceProgress);
@@ -78,12 +106,14 @@ teamCallButton.onclick=async()=>{
  if(activeVoice){if(activeVoice.team!==id){status.textContent='Leave the current team call before joining another.';return;}layout.classList.add('im-thread-open');setVoiceExpanded(true);return;}
  teamCallButton.disabled=true;
  try{
-  const {mountVoiceRoom}=await import('./voice-room.js?v=11');
+  const {mountVoiceRoom}=await import('./voice-room.js?v=12');
   if(!valid(version)||owner()!==uid||peerId!==id||window.Clerk?.session!==session)throw Error('Your conversation or account changed.');
   const container=el('div','eh-native-voice-container');voiceDock.append(container);voiceDockName.textContent=data.peer.name+' · Voice';voiceDockState.textContent='Ready to join';voiceDock.hidden=false;voiceSidebar.hidden=false;voiceSidebarLabel.textContent=data.peer.name+' · Voice';thread.classList.add('has-voice-call');setVoiceExpanded(true);
   const state={team:id,container,room:null};activeVoice=state;
   const stillCurrent=()=>activeVoice===state&&owner()===uid&&window.Clerk?.session===session&&voiceReady;
-  state.room=mountVoiceRoom(container,{userId:uid,teamName:data.peer.name,nickname:s.me?.user?.username||s.me?.user?.display_name||'EsportsHub player',authorize:async()=>{if(!stillCurrent())throw Error('Voice session changed.');const result=await call(threadPath(id)+'/voice/authorize','POST',{});if(!stillCurrent()||result?.authorized!==true||result.teamId!==id.slice(5)||typeof result.ticket!=='string'||!result.ticket)throw Error('Voice access unavailable.');return result.ticket;},onState:(message,connected)=>updateVoiceProgress(state,message,connected),onLeave:closeVoice});
+  const profileImage=s.me?.user?.image_url||cachedProfile(uid)?.image_url||window.Clerk?.user?.imageUrl;
+  const ownAvatarUrl=profileImage&&trustedAvatar(profileImage)?profileImage:null;
+  state.room=mountVoiceRoom(container,{userId:uid,teamName:data.peer.name,avatarUrl:ownAvatarUrl,nickname:s.me?.user?.username||s.me?.user?.display_name||'EsportsHub player',authorize:async()=>{if(!stillCurrent())throw Error('Voice session changed.');const result=await call(threadPath(id)+'/voice/authorize','POST',{});if(!stillCurrent()||result?.authorized!==true||result.teamId!==id.slice(5)||typeof result.ticket!=='string'||!result.ticket)throw Error('Voice access unavailable.');return result.ticket;},onState:(message,connected)=>updateVoiceProgress(state,message,connected),onLeave:closeVoice});
  }catch(error){closeVoice();if(valid(version))status.textContent=error.message||'Unable to join your team call.';}
  finally{teamCallButton.disabled=false;}
 };
@@ -135,7 +165,7 @@ function drawContacts(){
 function groupAvatar(p){const badge=el('span','im-avatar im-group-avatar');badge.setAttribute('aria-hidden','true');badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg>';return badge;}
 function showGroupRoster(){if(!data?.peer?.group)return;const group=data.peer,roster=Array.isArray(data.members)?data.members:[],dialog=el('dialog','eh-dialog eh-panel eh-im-group-roster'),head=el('header','eh-row'),title=el('h2','',group.name+' · Members ('+roster.length+')'),close=decorateIconAction(el('button'),'Close Members','close');close.type='button';close.onclick=()=>dialog.close();title.id='imGroupRosterTitle';dialog.setAttribute('aria-labelledby',title.id);head.append(title,close);dialog.append(head);const list=el('div','im-group-roster-list');for(const p of roster){const row=el('div','im-group-roster-row'),name=String(p.name||p.username||'Member');row.append(avatar({...p,name,presence:'offline'}),profileButton({...p,name},name));list.append(row);}if(!roster.length)list.append(el('p','eh-muted','No members available.'));dialog.append(list);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();}
 function presenceLabel(value){return ({online:'Online',idle:'Away',dnd:'Do Not Disturb',offline:'Offline'})[value]||'Offline';}
-function drawHeader(){const opened=!!data;thread.classList.toggle('has-conversation',opened);teamCallButton.hidden=!voiceReady||!opened||data?.peer?.group!==true||!data?.canSend;if(!opened)return;const group=!!data.peer.group;membersButton.hidden=!group;favorite.hidden=block.hidden=group;thread.classList.toggle('im-group-thread',group);if(group){const copy=el('div');copy.append(el('h2','',data.peer.name),el('p','eh-muted',[data.peer.game_name,data.peer.member_count+' Members','Team Chat'].filter(Boolean).join(' · ')));identity.replaceChildren(groupAvatar(data.peer),copy);text.disabled=send.disabled=!data.canSend;form.hidden=!data.canSend;status.textContent=!data.canSend?'Team chat access is unavailable.':!online()?'Offline · Queued messages send when reconnected.':'';requestAnimationFrame(()=>window.EsportsHubComposer?.resize(text));return;}const profile=profileButton(data.peer);profile.append(avatar(data.peer));identity.replaceChildren(profile);const copy=el('div');copy.append(profileButton(data.peer,data.peer.name),el('p','eh-muted',presenceLabel(data.peer.presence)+(data.peer.status?' · '+data.peer.status:'')));identity.append(copy);favorite.setAttribute('aria-label',data.favorite?'Remove from Buddies':'Add to Buddies');favorite.title=favorite.getAttribute('aria-label');favorite.classList.toggle('is-on',data.favorite);favorite.setAttribute('aria-pressed',String(data.favorite));block.setAttribute('aria-label',data.blocked?'Unblock Contact':'Block Contact');block.title=block.getAttribute('aria-label');block.classList.toggle('is-on',data.blocked);text.disabled=send.disabled=!data.canSend;form.hidden=!data.canSend;status.textContent=!data.canSend?(data.blocked?'You blocked this contact. Unblock to send messages.':'Messaging is unavailable for this contact.'):!online()?'You’re offline. Keep this tab open until queued messages send.':'';}
+function drawHeader(){const opened=!!data;thread.classList.toggle('has-conversation',opened);teamCallButton.hidden=!voiceReady||!opened||data?.peer?.group!==true||!data?.canSend;if(!opened)return;const group=!!data.peer.group;membersButton.hidden=!group;favorite.hidden=block.hidden=group;thread.classList.toggle('im-group-thread',group);if(group){const copy=el('div');copy.append(el('h2','',data.peer.name),el('p','eh-muted',[data.peer.game_name,data.peer.member_count+' Members','Team Chat'].filter(Boolean).join(' · ')));copy.append(teamVoiceStatus);identity.replaceChildren(groupAvatar(data.peer),copy);drawTeamVoicePresence();void checkTeamVoicePresence();text.disabled=send.disabled=!data.canSend;form.hidden=!data.canSend;status.textContent=!data.canSend?'Team chat access is unavailable.':!online()?'Offline · Queued messages send when reconnected.':'';requestAnimationFrame(()=>window.EsportsHubComposer?.resize(text));return;}const profile=profileButton(data.peer);profile.append(avatar(data.peer));identity.replaceChildren(profile);const copy=el('div');copy.append(profileButton(data.peer,data.peer.name),el('p','eh-muted',presenceLabel(data.peer.presence)+(data.peer.status?' · '+data.peer.status:'')));identity.append(copy);favorite.setAttribute('aria-label',data.favorite?'Remove from Buddies':'Add to Buddies');favorite.title=favorite.getAttribute('aria-label');favorite.classList.toggle('is-on',data.favorite);favorite.setAttribute('aria-pressed',String(data.favorite));block.setAttribute('aria-label',data.blocked?'Unblock Contact':'Block Contact');block.title=block.getAttribute('aria-label');block.classList.toggle('is-on',data.blocked);text.disabled=send.disabled=!data.canSend;form.hidden=!data.canSend;status.textContent=!data.canSend?(data.blocked?'You blocked this contact. Unblock to send messages.':'Messaging is unavailable for this contact.'):!online()?'You’re offline. Keep this tab open until queued messages send.':'';}
 function appendText(node,value,query){
  const re=/https?:\/\/[^\s<>]+/g;let at=0;for(const match of value.matchAll(re)){node.append(document.createTextNode(value.slice(at,match.index)));const link=el('a','',match[0]);link.href=match[0];link.target='_blank';link.rel='noopener noreferrer';node.append(link);at=match.index+match[0].length;}node.append(document.createTextNode(value.slice(at)));
 }
