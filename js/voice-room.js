@@ -1,4 +1,4 @@
-import { MicCapture, AudioPlayer } from '../voice/audio.js';
+import { MicCapture, AudioPlayer } from '../voice/audio.js?v=2';
 import { existingVoiceIdentity, existingVoiceUid } from '../voice/identity.js';
 
 const gatewayOrigin = 'https://voice-pilot.esportshub.tech';
@@ -18,12 +18,13 @@ const button = (text, name, action, kind='') => { const b=node('button','eh-btn 
 // Native EsportsHub voice panel. No iframe, shared cookies or gateway UI.
 export function mountVoiceRoom(container, {authorize, nickname, userId, teamName, onState, onLeave}) {
   let socket=null, context=null, player=null, mic=null, closed=false, joined=false, opening=false, muted=false, deafened=false, ptt=false, ownId=null, roster=[], talkers=new Set(), timer=null;
-  let volume=1, micGeneration=0, threshold=0.025;
+  let volume=1, micGeneration=0, threshold=0.015;
+  let openMic=false, noiseSuppression=true, monitoring=false;
   const room=node('section','eh-native-voice'); room.setAttribute('aria-label','Team voice room');
   const header=node('div','eh-native-voice-head'); const title=node('strong','',teamName||'Team voice'); const state=node('span','eh-native-voice-state','Ready to join'); state.setAttribute('role','status'); header.append(title,state);
   const grid=node('div','eh-native-voice-grid'); const controls=node('div','eh-native-voice-controls');
   const join=button('Join voice','phone',()=>void connect(),'is-join'); const mute=button('Mute','mic',()=>void toggleMic()); const deafen=button('Deafen','headphones',()=>{deafened=!deafened;player?.setVolume(deafened?0:volume);send('setOutputMuted',{muted:deafened});setControl(deafen,deafened?'Undeafen':'Deafen',deafened?'deafen':'headphones');deafen.setAttribute('aria-pressed',String(deafened));render();});
-  const pttButton=button('Push to talk','radio',()=>{ptt=!ptt;pttButton.setAttribute('aria-pressed',String(ptt));if(mic){mic.pushToTalk=ptt;mic.pttPressed=false;}hold.hidden=!ptt;});
+  const pttButton=button('Push to talk','radio',()=>setInputMode(ptt?'activation':'ptt'));
   const hold=button('Hold to talk','mic',()=>{});hold.hidden=true;const press=on=>{if(mic)mic.pttPressed=on;hold.setAttribute('aria-pressed',String(on));};hold.onpointerdown=e=>{hold.setPointerCapture(e.pointerId);press(true);};hold.onpointerup=hold.onpointercancel=hold.onlostpointercapture=hold.onblur=()=>press(false);hold.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(true);}};hold.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(false);}};
   const settings=node('details','eh-native-voice-settings');settings.append(node('summary','','Audio settings'));
   const identityInfo=node('p','eh-muted','Looking for existing TeamSpeak identity…');
@@ -32,15 +33,67 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   void existingVoiceUid(userId).then(uid=>{identityInfo.textContent=uid?'Existing browser UID: '+uid:'TeamSpeak setup happens when you join voice.';register.disabled=!uid;});
   settings.append(identityInfo,register);
   const slider=(label,value,min,max,step,fn)=>{const row=node('label','',label),r=node('input');r.type='range';r.min=min;r.max=max;r.step=step;r.value=value;r.oninput=()=>fn(Number(r.value));row.append(r);return row;};
-  settings.append(slider('Speaker volume',1,0,1.5,.05,v=>{volume=v;player?.setVolume(deafened?0:v);}),slider('Voice activation sensitivity',threshold,.005,.1,.005,v=>{threshold=v;if(mic)mic.threshold=v;}));
+  const modeLabel=node('label','','Microphone mode'), mode=node('select');
+  for(const [value,label] of [['activation','Voice activation'],['ptt','Push to talk'],['open','Open mic']]){
+    const option=node('option','',label);option.value=value;mode.append(option);
+  }
+  mode.onchange=()=>setInputMode(mode.value);modeLabel.append(mode);
+  const suppressionLabel=node('label','','Noise suppression'), suppression=node('input');
+  suppression.type='checkbox';suppression.checked=true;
+  suppression.onchange=async()=>{
+    const enabled=suppression.checked, track=mic?.stream?.getAudioTracks()[0];
+    noiseSuppression=enabled;
+    if(!track)return;
+    suppression.disabled=true;
+    try {
+      await track.applyConstraints({...track.getConstraints(),noiseSuppression:enabled});
+      if(track.getSettings().noiseSuppression!==enabled) update('This microphone or browser may not support noise suppression.');
+    } catch {
+      noiseSuppression=!enabled;suppression.checked=noiseSuppression;
+      update('Could not change noise suppression.');
+    } finally { suppression.disabled=false; }
+  };
+  suppressionLabel.append(suppression);
+  const preview=node('button','eh-btn tiny','Test microphone');
+  preview.type='button';preview.disabled=true;preview.title='Use headphones to avoid feedback. Your preview is local.';
+  preview.onclick=()=>setMonitoring(!monitoring);
+  settings.append(modeLabel,suppressionLabel,preview,slider('Speaker volume',1,0,1.5,.05,v=>{volume=v;player?.setVolume(deafened?0:v);}),slider('Voice activation threshold',threshold,.005,.1,.005,v=>{threshold=v;if(mic)mic.threshold=v;}));
+  function setInputMode(value){
+    mode.value=value;ptt=value==='ptt';openMic=value==='open';
+    pttButton.setAttribute('aria-pressed',String(ptt));hold.hidden=!ptt;
+    if(mic){mic.pushToTalk=ptt;mic.pttPressed=false;mic.continuous=openMic;mic.preRoll=[];mic.pending=[];}
+  }
+  function setMonitoring(enabled){
+    monitoring=!!(enabled&&mic&&player);
+    if(mic){mic.preRoll=[];mic.pending=[];mic.activeUntil=0;}
+    mic?.setMonitoring(monitoring,player?.getInputNode());
+    preview.textContent=monitoring?'Stop microphone test':'Test microphone';
+  }
   const settingsButton=button('Audio settings','settings',()=>{settings.open=!settings.open;settingsButton.setAttribute('aria-expanded',String(settings.open));});
   for(const control of [mute,deafen,pttButton,hold])control.setAttribute('aria-pressed','false');settingsButton.setAttribute('aria-expanded','false');settings.addEventListener('toggle',()=>settingsButton.setAttribute('aria-expanded',String(settings.open)));
   controls.append(join,mute,deafen,pttButton,hold,settingsButton,button('Leave call','hangup',onLeave,'is-leave'));room.append(header,grid,settings,controls);container.replaceChildren(room);
   function update(message){state.textContent=message;state.classList.toggle('is-live',joined);onState(message,joined);}
   function render(){grid.replaceChildren();if(!roster.length){const idle=node('div','eh-native-voice-idle');idle.append(node('span','eh-native-voice-avatar',String(nickname||'Player').slice(0,2).toUpperCase()),node('strong','',opening?'Connecting…':joined?'Waiting for participants…':'Ready to join'),node('small','eh-muted','EsportsHub sets up your TeamSpeak identity on your first join. Your team channel may require an admin to grant access.'));grid.append(idle);}for(const person of roster){const tile=node('article','eh-native-voice-person'+(talkers.has(person.id)?' is-speaking':''));const name=String(person.name||'Player');const avatar=node('span','eh-native-voice-avatar',name.slice(0,2).toUpperCase());const caption=node('div','eh-native-voice-caption');const isMuted=person.id===ownId?muted:person.inputMuted;const isDeafened=person.id===ownId?deafened:person.outputMuted;caption.append(node('strong','',name+(person.id===ownId?' (you)':'')));if(isDeafened||isMuted){const mark=icon(isDeafened?'deafen':'micOff');mark.setAttribute('aria-label',isDeafened?'Deafened':'Muted');mark.removeAttribute('aria-hidden');caption.append(mark);}tile.append(avatar,caption);tile.setAttribute('aria-label',name+' · '+(isDeafened?'Deafened':isMuted?'Muted':talkers.has(person.id)?'Speaking':'Listening'));grid.append(tile);}room.classList.toggle('is-joined',joined);mute.disabled=deafen.disabled=pttButton.disabled=hold.disabled=!joined;join.disabled=opening||joined;join.hidden=joined;}
   function send(type,extra={}){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...extra}));}
-  function stopMic(){micGeneration++;mic?.stop();mic=null;}
-  async function startMic(){const generation=++micGeneration;const capture=new MicCapture(context,{threshold,echoCancellation:true,noiseSuppression:true,autoGainControl:false,onFrame:pcm=>{if(joined&&!muted&&socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<262144)send('sendAudio',{pcm});},onActivity:active=>{if(ownId!=null){if(active)talkers.add(ownId);else talkers.delete(ownId);render();}}});capture.pushToTalk=ptt;try{await capture.start();if(closed||!joined||generation!==micGeneration){capture.stop();return;}mic=capture;muted=false;send('setInputMuted',{muted:false});setControl(mute,'Mute','mic');}catch{capture.stop();if(closed||generation!==micGeneration)return;muted=true;send('setInputMuted',{muted:true});setControl(mute,'Enable mic','micOff');update('Microphone unavailable. You can listen.');}mute.setAttribute('aria-pressed',String(muted));render();}
+  function stopMic(){micGeneration++;setMonitoring(false);preview.disabled=true;mic?.stop();mic=null;}
+  async function startMic(){
+    const generation=++micGeneration;
+    const capture=new MicCapture(context,{
+      threshold,hangoverSeconds:.45,useWorklet:true,echoCancellation:true,noiseSuppression,autoGainControl:false,
+      onFrame:pcm=>{if(generation===micGeneration&&joined&&!muted&&!monitoring&&socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<262144)send('sendAudio',{pcm});},
+      onActivity:active=>{if(ownId!=null){if(active)talkers.add(ownId);else talkers.delete(ownId);render();}}
+    });
+    try{
+      await capture.start();
+      if(closed||!joined||generation!==micGeneration){capture.stop();return;}
+      mic=capture;setInputMode(mode.value);preview.disabled=false;
+      muted=false;send('setInputMuted',{muted:false});setControl(mute,'Mute','mic');
+    }catch{
+      capture.stop();if(closed||generation!==micGeneration)return;
+      muted=true;send('setInputMuted',{muted:true});setControl(mute,'Enable mic','micOff');update('Microphone unavailable. You can listen.');
+    }
+    mute.setAttribute('aria-pressed',String(muted));render();
+  }
   async function toggleMic(){if(!joined)return;if(mic){stopMic();muted=true;send('setInputMuted',{muted:true});setControl(mute,'Unmute','micOff');}else await startMic();mute.setAttribute('aria-pressed',String(muted));render();}
   function cleanup(){clearTimeout(timer);stopMic();if(socket){const old=socket;socket=null;try{old.close();}catch{}}player?.dispose();player=null;if(context){void context.close().catch(()=>{});context=null;}joined=false;opening=false;ownId=null;roster=[];talkers.clear();render();}
   async function connect(registerOnly=false){if(closed||opening||joined)return;opening=true;render();update('Authorizing…');
