@@ -42,6 +42,8 @@ export class MicCapture {
     silence = null;
     monitorTarget = null;
     pending = [];
+    preRoll = [];
+    useWorklet;
     active = false;
     activeUntil = 0;
     onFrame;
@@ -70,6 +72,7 @@ export class MicCapture {
         this.onFrame = options.onFrame;
         this.onActivity = options.onActivity;
         this.onLevel = options.onLevel;
+        this.useWorklet = options.useWorklet ?? false;
         this.threshold = options.threshold ?? 0.02;
         this.hangoverSeconds = options.hangoverSeconds ?? 0.3;
         this.deviceId = options.deviceId;
@@ -105,9 +108,7 @@ export class MicCapture {
         this.source = this.context.createMediaStreamSource(this.stream);
         // Channel 0 is the mic, channel 1 the optional extra source (setExtraAudio).
         this.merger = this.context.createChannelMerger(2);
-        this.processor = this.context.createScriptProcessor(2048, 2, 1);
-        this.processor.onaudioprocess = (event) => {
-            const raw = event.inputBuffer.getChannelData(0);
+        const processBlock = (raw, readExtra, monitor) => {
             let input = raw;
             if (this.aec3) {
                 const captureIn = [raw];
@@ -125,7 +126,7 @@ export class MicCapture {
             // setMonitoring() below can tap what's actually being sent rather than
             // the raw pre-cancellation mic feed - a self-test through the raw feed
             // always howls, whether or not AEC3 is on.
-            event.outputBuffer.getChannelData(0).set(input);
+            monitor?.set(input);
             let sumSquares = 0;
             for (let i = 0; i < input.length; i++)
                 sumSquares += input[i] * input[i];
@@ -137,21 +138,35 @@ export class MicCapture {
             const talking = this.pushToTalk ? this.pttPressed : this.continuous || now < this.activeUntil;
             // Shared audio (music, a video) has its own pauses; keep sending throughout.
             const shouldBeActive = this.extra !== null || talking;
+            const usePreRoll = !this.pushToTalk && !this.continuous && !this.extra;
             if (shouldBeActive !== this.active) {
                 this.active = shouldBeActive;
                 this.onActivity?.(this.active);
                 if (!this.active)
                     this.pending = [];
             }
-            if (!this.active)
+            if (!this.active) {
+                if (usePreRoll) {
+                    this.preRoll.push(input.slice());
+                    if (this.preRoll.length > 3) this.preRoll.shift();
+                } else {
+                    this.preRoll = [];
+                }
                 return;
+            }
+            if (usePreRoll && this.preRoll.length) {
+                for (const block of this.preRoll) {
+                    for (const sample of block) this.pending.push(sample);
+                }
+            }
+            this.preRoll = [];
             for (let i = 0; i < input.length; i++)
                 this.pending.push(input[i]);
             // Mixed in per frame rather than per tick: AEC3 may hand back a block of
             // a different size than it got, and the extra source never went through
             // it (it isn't an echo of anything).
             if (this.extra) {
-                const extra = event.inputBuffer.getChannelData(1);
+                const extra = readExtra();
                 for (let i = 0; i < extra.length; i++) {
                     this.pendingExtra.push(extra[i]);
                     this.extraPeak = Math.max(this.extraPeak, Math.abs(extra[i]));
@@ -175,6 +190,25 @@ export class MicCapture {
                 this.onFrame(int16ToBase64(int16));
             }
         };
+        if (this.useWorklet && !this.aec3 && this.context.audioWorklet) {
+            try {
+                await this.context.audioWorklet.addModule(new URL('./mic-worklet.js?v=1', import.meta.url));
+                this.processor = new AudioWorkletNode(this.context, 'eh-voice-mic', { outputChannelCount: [1] });
+                this.processor.port.onmessage = ({data}) => {
+                    if (this.processor) processBlock(data, () => []);
+                };
+            } catch {
+                // Keep microphone access working if worklet loading is blocked.
+            }
+        }
+        if (!this.processor) {
+            this.processor = this.context.createScriptProcessor(2048, 2, 1);
+            this.processor.onaudioprocess = (event) => processBlock(
+                event.inputBuffer.getChannelData(0),
+                () => event.inputBuffer.getChannelData(1),
+                event.outputBuffer.getChannelData(0)
+            );
+        }
         // A ScriptProcessorNode only fires while connected to a destination; route
         // it through a muted gain node so we don't hear our own mic echoed back.
         this.silence = this.context.createGain();
@@ -227,6 +261,7 @@ export class MicCapture {
         if (this.processor && this.monitorTarget)
             this.processor.disconnect(this.monitorTarget);
         this.monitorTarget = null;
+        if (this.processor?.port) this.processor.port.close();
         this.processor?.disconnect();
         this.silence?.disconnect();
         this.source?.disconnect();
@@ -241,6 +276,7 @@ export class MicCapture {
         this.source = null;
         this.stream = null;
         this.pending = [];
+        this.preRoll = [];
         if (this.active) {
             this.active = false;
             this.onActivity?.(false);
@@ -377,6 +413,8 @@ export class AudioPlayer {
             this.element.play().catch(() => { });
     }
     playFrame(base64Pcm) {
+        const now = this.context.currentTime;
+        if (this.nextTime > now + 0.24) return;
         const int16 = base64ToInt16(base64Pcm);
         const frames = int16.length / 2;
         if (frames <= 0)
@@ -391,11 +429,9 @@ export class AudioPlayer {
         const source = this.context.createBufferSource();
         source.buffer = buffer;
         source.connect(this.voice);
-        const now = this.context.currentTime;
-        if (this.nextTime < now + 0.02) {
-            // First frame, or we fell behind - restart just ahead of now instead of
-            // letting a backlog build up.
-            this.nextTime = now + 0.02;
+        if (this.nextTime < now + 0.005) {
+            // Allow uneven frame arrivals without building a long backlog.
+            this.nextTime = now + 0.08;
         }
         source.start(this.nextTime);
         this.nextTime += frames / SAMPLE_RATE;
