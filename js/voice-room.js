@@ -1,4 +1,4 @@
-import { MicCapture, AudioPlayer } from '../voice/audio.js?v=3';
+import { MicCapture, AudioPlayer } from '../voice/audio.js?v=4';
 import { existingVoiceIdentity, existingVoiceUid } from '../voice/identity.js';
 
 import { formatVoiceDuration, prepareVoiceAvatar } from '../voice/presence.js';
@@ -21,6 +21,12 @@ const button = (text, name, action, kind='') => { const b=node('button','eh-btn 
 export function mountVoiceRoom(container, {authorize, nickname, userId, teamName, avatarUrl, settingsHost, onState, onLeave, onControls, onTiming}) {
   let socket=null, context=null, player=null, mic=null, closed=false, joined=false, opening=false, muted=false, deafened=false, ptt=false, ownId=null, roster=[], talkers=new Set(), timer=null;
   let volume=1, micGeneration=0, threshold=0.010;
+  const boostKey='eh-voice-playback-boost:'+userId;
+  let playbackBoost=0;
+  try {
+    const saved=Number(localStorage.getItem(boostKey));
+    if(Number.isFinite(saved))playbackBoost=Math.max(0,Math.min(12,saved));
+  }catch{}
   let openMic=false, noiseSuppression=true, monitoring=false;
   let localSpeaking=false;
   let avatarRequest=null, avatarTimer=null, avatarDisplay=false;
@@ -75,7 +81,21 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   levelMeter.min=0;levelMeter.max=.10;levelMeter.value=0;
   levelMeter.setAttribute('aria-label','Microphone input level');
   levelLabel.append(levelMeter);
-  settings.append(modeLabel,suppressionLabel,preview,levelLabel,slider('Speaker volume',1,0,1.5,.05,v=>{volume=v;player?.setVolume(deafened?0:v);}),slider('Voice activation threshold',threshold,.001,.1,.001,v=>{threshold=v;if(mic)mic.threshold=v;}));
+  const boostLabel=node('label');
+  const boostCaption=node('span','','Playback boost');
+  const boostInput=node('input');
+  const boostValue=node('output','eh-muted','+'+playbackBoost+' dB');
+  boostInput.type='range';boostInput.min=0;boostInput.max=12;boostInput.step=1;boostInput.value=playbackBoost;
+  boostInput.setAttribute('aria-valuetext','+'+playbackBoost+' dB');
+  boostInput.oninput=()=>{
+    playbackBoost=Number(boostInput.value);
+    boostValue.textContent='+'+playbackBoost+' dB';
+    boostInput.setAttribute('aria-valuetext',boostValue.textContent);
+    player?.setPlaybackBoost(playbackBoost);
+    try{localStorage.setItem(boostKey,String(playbackBoost));}catch{}
+  };
+  boostLabel.append(boostCaption,boostInput,boostValue);
+  settings.append(modeLabel,suppressionLabel,preview,levelLabel,boostLabel,slider('Speaker volume',1,0,1.5,.05,v=>{volume=v;player?.setVolume(deafened?0:v);}),slider('Voice activation threshold',threshold,.001,.1,.001,v=>{threshold=v;if(mic)mic.threshold=v;}));
   function setInputMode(value){
     mode.value=value;ptt=value==='ptt';openMic=value==='open';
     pttButton.setAttribute('aria-pressed',String(ptt));hold.hidden=!ptt;
@@ -169,7 +189,7 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   async function toggleMic(){if(!joined)return;if(mic){stopMic();muted=true;send('setInputMuted',{muted:true});setControl(mute,'Unmute','micOff');}else await startMic();mute.setAttribute('aria-pressed',String(muted));render();}
   function cleanup(){gatewayClock=null;clearTimeout(timer);clearTimeout(avatarTimer);avatarRequest=null;avatarDisplay=false;avatarImages.clear();requestedAvatars.clear();stopMic();if(socket){const old=socket;socket=null;try{old.close();}catch{}}player?.dispose();player=null;if(context){void context.close().catch(()=>{});context=null;}joined=false;opening=false;ownId=null;roster=[];talkers.clear();render();}
   async function connect(registerOnly=false){if(closed||opening||joined)return;opening=true;render();update('Authorizing…');
-    try{const existing=registerOnly?existingVoiceIdentity(userId):null;if(registerOnly&&!existing)throw Error('No existing identity found in this browser.');if(!registerOnly){context=new AudioContext({sampleRate:48000});player=new AudioPlayer(context);player.setVolume(deafened?0:volume);player.unlock();void context.resume().catch(()=>{});}const ticket=await authorize();if(closed)return;if(typeof ticket!=='string'||!ticket)throw Error('Voice authorization unavailable.');const ws=new WebSocket('wss://'+new URL(gatewayOrigin).host+'/ws',['eh-voice-v1',ticket]);socket=ws;
+    try{const existing=registerOnly?existingVoiceIdentity(userId):null;if(registerOnly&&!existing)throw Error('No existing identity found in this browser.');if(!registerOnly){context=new AudioContext({sampleRate:48000});player=new AudioPlayer(context);player.setPlaybackBoost(playbackBoost);player.setVolume(deafened?0:volume);player.unlock();void context.resume().catch(()=>{});}const ticket=await authorize();if(closed)return;if(typeof ticket!=='string'||!ticket)throw Error('Voice authorization unavailable.');const ws=new WebSocket('wss://'+new URL(gatewayOrigin).host+'/ws',['eh-voice-v1',ticket]);socket=ws;
       timer=setTimeout(()=>{if(socket===ws&&!joined){cleanup();update('Voice connection timed out. Try joining again.');}},20000);
       ws.onopen=()=>{if(socket!==ws||closed)return;if(ws.protocol!=='eh-voice-v1'){cleanup();update('Gateway does not support native calls.');}};
       let hello=false;
