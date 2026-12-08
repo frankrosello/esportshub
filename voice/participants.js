@@ -62,7 +62,11 @@ export function createVoiceMenu({preferences, applyVolume, moderatorAction, self
             opener = anchor;
             openTarget = person.uid;
             const menu = create('div','', 'eh-voice-participant-options');
-            menu.append(create('strong',person.name || 'Participant'));
+            const header=create('header','','eh-voice-participant-menu-header');
+            const close=action('×',()=>dialog.close());
+            close.setAttribute('aria-label','Close voice options');
+            header.append(create('strong',person.name || 'Participant'),close);
+            menu.append(header);
             if (self) {
                 menu.append(toggle('Mute microphone',muted,()=>selfAction('mute')));
                 menu.append(toggle('Deafen',deafened,()=>selfAction('deafen')));
@@ -110,7 +114,6 @@ export function createVoiceMenu({preferences, applyVolume, moderatorAction, self
                     },true));
                 }
             }
-            menu.append(action('Close',()=>dialog.close()));
             dialog.replaceChildren(menu);
             if (!dialog.open) dialog.showModal();
             const anchorBounds=anchor.getBoundingClientRect();

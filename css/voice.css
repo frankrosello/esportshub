@@ -84,3 +84,48 @@
 .eh-voice-participant-options .eh-voice-moderation-heading{margin-top:4px;border-top:1px solid var(--border)}
 .eh-voice-participant-options .eh-voice-moderation-action{color:var(--red,#d75b69)}
 .eh-settings-nav>.eh-settings-signout{width:100%;text-align:left;color:var(--red,#d75b69)}
+#dashboardShell .eh-voice-settings-controls{display:block;width:100%;max-width:760px}
+.eh-voice-setting-section{padding:18px 0;border-top:1px solid var(--border)}
+.eh-voice-setting-section:first-child{padding-top:0;border-top:0}
+.eh-voice-setting-section>h3{margin:0 0 14px}
+#dashboardShell .eh-voice-device-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+#dashboardShell .eh-voice-device-grid .eh-voice-setting-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.eh-voice-device-grid select{grid-column:1/-1;min-width:0;width:100%}
+#dashboardShell .eh-voice-settings-controls .eh-voice-range-row input{width:100%;min-width:0;accent-color:var(--hud-highlight)}
+#dashboardShell .eh-voice-device-grid .eh-voice-range-row input{grid-column:1}
+.eh-voice-range-row output{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.eh-voice-mic-test{display:flex;gap:12px;align-items:center;margin-top:16px}
+.eh-voice-mic-test meter{height:14px;flex:1;min-width:0;accent-color:var(--hud-highlight)}
+.eh-voice-profile-list{display:grid;gap:6px;margin:0;padding:0;border:0}
+#dashboardShell .eh-voice-settings-controls .eh-voice-profile{display:grid;grid-template-columns:18px minmax(0,1fr);justify-content:start;align-items:start;gap:8px;padding:7px 9px;border:1px solid var(--border);background:var(--surface)}
+.eh-voice-profile:has(input:checked){border-color:var(--hud-highlight)!important;background:var(--accent-bg)!important}
+.eh-voice-profile small{display:block}
+#dashboardShell .eh-voice-settings-controls .eh-voice-profile input[type=radio]{width:16px!important;height:16px!important;min-width:0!important;margin:2px 0 0!important;accent-color:var(--hud-highlight)}
+.eh-voice-custom-controls{padding-top:12px}
+.eh-voice-settings-controls .eh-voice-setting-row{padding:8px 0}
+.eh-voice-settings-controls :is(.eh-voice-setting-row,.eh-voice-custom-controls)[hidden]{display:none!important}
+#dashboardShell input.eh-voice-switch{appearance:none!important;width:34px!important;height:18px!important;min-width:34px!important;padding:0!important;margin:0!important;border:1px solid var(--border)!important;border-radius:0!important;background:var(--surface-alt)!important;cursor:pointer;position:relative}
+#dashboardShell input.eh-voice-switch::before{content:'';position:absolute;width:10px;height:10px;top:3px;left:3px;background:var(--muted);transition:transform .12s ease}
+#dashboardShell input.eh-voice-switch:checked{border-color:var(--hud-highlight)!important;background:var(--accent-bg)!important}
+#dashboardShell input.eh-voice-switch:checked::before{transform:translateX(16px);background:var(--hud-highlight)}
+.eh-voice-advanced summary{cursor:pointer;font-weight:700;color:var(--ink);margin-bottom:8px}
+dialog.eh-voice-participant-menu{width:min(238px,calc(100vw - 16px))!important;padding:6px!important;border:1px solid var(--border)!important;border-radius:0!important}
+dialog.eh-voice-participant-menu .eh-voice-participant-options{gap:2px}
+dialog.eh-voice-participant-menu .eh-voice-participant-options>label{display:flex!important;padding:6px 8px!important;gap:6px!important;margin:0!important;min-height:30px}
+dialog.eh-voice-participant-menu input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;padding:0!important;margin:0!important;accent-color:var(--hud-highlight)}
+dialog.eh-voice-participant-menu input[type=range]{width:80px!important;height:18px!important;min-width:0!important;padding:0!important;accent-color:var(--hud-highlight)}
+dialog.eh-voice-participant-menu .eh-voice-participant-options>button{min-height:30px;padding:5px 8px}
+.eh-voice-participant-menu-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 8px 5px;border-bottom:1px solid var(--border)}
+.eh-voice-participant-menu-header>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eh-voice-participant-menu-header>button{width:24px;height:24px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px}
+.eh-voice-participant-menu-header>button:hover{color:var(--hud-highlight);background:var(--accent-bg)}
+@media(max-width:560px){
+ #dashboardShell .eh-voice-device-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Keep the existing fullscreen layout and paint the grid on its scroll surfaces. */
+:root body #dashboardShell :is(.im-transcript,.im-buddy-list,#concerns .eh-concern-list,#concerns [data-thread],#concerns .hud-concern-detail){
+ --eh-chat-grid:color-mix(in srgb,var(--hud-highlight) 11%,transparent);
+ background-image:linear-gradient(var(--eh-chat-grid) 1px,transparent 1px),linear-gradient(90deg,var(--eh-chat-grid) 1px,transparent 1px)!important;
+ background-size:28px 28px!important;
+}
