@@ -18,7 +18,7 @@ function setControl(b,text,name){b.setAttribute('aria-label',text);b.title=text;
 const button = (text, name, action, kind='') => { const b=node('button','eh-btn tiny eh-call-control '+kind); b.type='button'; b.onclick=action; b.append(node('span','eh-call-circle'),node('span','eh-call-label'));setControl(b,text,name);return b; };
 
 // Native EsportsHub voice panel. No iframe, shared cookies or gateway UI.
-export function mountVoiceRoom(container, {authorize, nickname, userId, teamName, avatarUrl, onState, onLeave, onControls, onTiming}) {
+export function mountVoiceRoom(container, {authorize, nickname, userId, teamName, avatarUrl, settingsHost, onState, onLeave, onControls, onTiming}) {
   let socket=null, context=null, player=null, mic=null, closed=false, joined=false, opening=false, muted=false, deafened=false, ptt=false, ownId=null, roster=[], talkers=new Set(), timer=null;
   let volume=1, micGeneration=0, threshold=0.010;
   let openMic=false, noiseSuppression=true, monitoring=false;
@@ -38,7 +38,8 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   const join=button('Join voice','phone',()=>void connect(),'is-join'); const mute=button('Mute','mic',()=>void toggleMic()); const deafen=button('Deafen','headphones',()=>{deafened=!deafened;player?.setVolume(deafened?0:volume);send('setOutputMuted',{muted:deafened});setControl(deafen,deafened?'Undeafen':'Deafen',deafened?'deafen':'headphones');deafen.setAttribute('aria-pressed',String(deafened));render();});
   const pttButton=button('Push to talk','radio',()=>setInputMode(ptt?'activation':'ptt'));
   const hold=button('Hold to talk','mic',()=>{});hold.hidden=true;const press=on=>{if(mic)mic.pttPressed=on;hold.setAttribute('aria-pressed',String(on));};hold.onpointerdown=e=>{hold.setPointerCapture(e.pointerId);press(true);};hold.onpointerup=hold.onpointercancel=hold.onlostpointercapture=hold.onblur=()=>press(false);hold.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(true);}};hold.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(false);}};
-  const settings=node('details','eh-native-voice-settings');settings.append(node('summary','','Audio settings'));
+  const settings=node('section','eh-native-voice-settings eh-voice-settings-controls');
+  settings.setAttribute('aria-label','Call audio controls');
   const identityInfo=node('p','eh-muted','Looking for existing TeamSpeak identity…');
   const register=node('button','eh-btn tiny','Link approved identity');register.type='button';register.disabled=true;
   register.onclick=()=>void connect(true);
@@ -87,9 +88,8 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     mic?.setMonitoring(monitoring,player?.getInputNode());
     preview.textContent=monitoring?'Stop microphone test':'Test microphone';
   }
-  const settingsButton=button('Audio settings','settings',()=>{settings.open=!settings.open;settingsButton.setAttribute('aria-expanded',String(settings.open));});
-  for(const control of [mute,deafen,pttButton,hold])control.setAttribute('aria-pressed','false');settingsButton.setAttribute('aria-expanded','false');settings.addEventListener('toggle',()=>settingsButton.setAttribute('aria-expanded',String(settings.open)));
-  controls.append(join,mute,deafen,pttButton,hold,settingsButton,button('Leave call','hangup',onLeave,'is-leave'));room.append(header,grid,settings,controls);container.replaceChildren(room);
+  for(const control of [mute,deafen,pttButton,hold])control.setAttribute('aria-pressed','false');
+  controls.append(join,mute,deafen,pttButton,hold,button('Leave call','hangup',onLeave,'is-leave'));room.append(header,grid,controls);container.replaceChildren(room);settingsHost?.append(settings);
   function update(message){state.textContent=message;state.classList.toggle('is-live',joined);onState(message,joined);}
   function playerAvatar(initials, imageUrl){
     const avatar=node('span','eh-native-voice-avatar',initials);
@@ -143,7 +143,7 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     const capture=new MicCapture(context,{
       threshold,hangoverSeconds:.45,useWorklet:true,echoCancellation:true,noiseSuppression,autoGainControl:false,
       onLevel:level=>{
-        if(generation===micGeneration&&settings.open)levelMeter.value=Math.min(level,levelMeter.max);
+        if(generation===micGeneration&&settings.getClientRects().length)levelMeter.value=Math.min(level,levelMeter.max);
       },
       onFrame:pcm=>{
         if(generation!==micGeneration)return;
@@ -185,5 +185,5 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
       ws.onerror=()=>{if(socket===ws){cleanup();update('Could not reach the voice service. Try joining again.');}};ws.onclose=event=>{if(socket===ws){cleanup();update(event.reason||'Disconnected. Join again to reconnect.');}};
     }catch(error){if(!closed){cleanup();update(error.message||'Unable to connect.');}}
   }
-  render();return {toggleMute(){if(joined)void toggleMic();},toggleDeafen(){if(joined)deafen.click();},openSettings(){settings.open=true;settingsButton.setAttribute('aria-expanded','true');settings.querySelector('summary')?.focus();},destroy(){closed=true;clearInterval(participantClock);clearInterval(timingPoll);cleanup();room.remove();}};
+  render();return {toggleMute(){if(joined)void toggleMic();},toggleDeafen(){if(joined)deafen.click();},destroy(){closed=true;clearInterval(participantClock);clearInterval(timingPoll);cleanup();settings.remove();room.remove();}};
 }

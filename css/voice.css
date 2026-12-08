@@ -52,3 +52,20 @@
  #dashboardShell.eh-sidebar-collapsed .eh-global-voice-copy{display:none}
  #dashboardShell.eh-sidebar-collapsed #sidebar .eh-global-voice :is(.eh-global-voice-open,.eh-global-voice-button){flex:0 0 28px;justify-content:center}
 }
+
+/* Call actions sit next to the workspace settings control. */
+#dashboardShell #sidebar .eh-sidebar-voice-actions{display:flex;align-items:center;justify-content:flex-end;gap:2px;flex:none}
+#dashboardShell #sidebar .eh-sidebar-voice-actions .eh-global-voice-button,#dashboardShell #sidebar .eh-sidebar-voice-actions .eh-footer-settings{display:grid;place-items:center;width:28px;height:34px;min-width:28px;padding:4px;margin:0;border:0;background:transparent;color:var(--muted);clip-path:none;box-shadow:none;cursor:pointer}
+#dashboardShell #sidebar .eh-sidebar-voice-actions .eh-global-voice-button[hidden]{display:none}
+#dashboardShell #sidebar .eh-sidebar-voice-actions :is(button,a):hover{color:var(--hud-highlight);background:var(--accent-bg)}
+#dashboardShell #sidebar .eh-sidebar-voice-actions [aria-pressed=true]{color:var(--red,#d75b69)}
+.eh-sidebar-voice-actions svg{width:20px;height:20px;margin:0}
+.eh-sidebar-voice-actions .eh-footer-settings>span{display:none}
+.eh-voice-settings-controls{display:grid;gap:12px;margin-top:12px;max-width:540px}
+.eh-voice-settings-controls label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eh-voice-settings-controls .eh-btn{justify-self:start}
+.eh-settings-signout{display:block;margin-top:16px}
+.eh-settings-signout.hidden{display:none}
+@media(min-width:901px){
+ #dashboardShell.eh-sidebar-collapsed #sidebar .eh-sidebar-voice-actions{flex-wrap:wrap;justify-content:center}
+}
