@@ -82,7 +82,7 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   }
   function setMonitoring(enabled){
     monitoring=!!(enabled&&mic&&player);
-    if(monitoring) setLocalSpeaking(false);
+    if(monitoring) endLocalVoiceBurst();
     if(mic){mic.preRoll=[];mic.pending=[];mic.activeUntil=0;}
     mic?.setMonitoring(monitoring,player?.getInputNode());
     preview.textContent=monitoring?'Stop microphone test':'Test microphone';
@@ -132,7 +132,12 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     localSpeaking=speaking;
     render();
   }
-  function stopMic(){micGeneration++;setLocalSpeaking(false);setMonitoring(false);preview.disabled=true;levelMeter.value=0;mic?.stop();mic=null;}
+  function endLocalVoiceBurst(){
+    if(!localSpeaking)return;
+    send('endVoiceAudio');
+    setLocalSpeaking(false);
+  }
+  function stopMic(){micGeneration++;endLocalVoiceBurst();setMonitoring(false);preview.disabled=true;levelMeter.value=0;mic?.stop();mic=null;}
   async function startMic(){
     const generation=++micGeneration;
     const capture=new MicCapture(context,{
@@ -143,10 +148,12 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
       onFrame:pcm=>{
         if(generation!==micGeneration)return;
         const transmitting=joined&&!muted&&!monitoring&&socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<262144;
-        if(transmitting)send('sendAudio',{pcm});
-        setLocalSpeaking(transmitting);
+        if(transmitting){
+          send('sendAudio',{pcm});
+          setLocalSpeaking(true);
+        } else endLocalVoiceBurst();
       },
-      onActivity:active=>{if(!active&&generation===micGeneration)setLocalSpeaking(false);}
+      onActivity:active=>{if(!active&&generation===micGeneration)endLocalVoiceBurst();}
     });
     try{
       await capture.start();
