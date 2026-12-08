@@ -119,6 +119,15 @@ dialog.eh-voice-participant-menu .eh-voice-participant-options>button{min-height
 .eh-voice-participant-menu-header>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eh-voice-participant-menu-header>button{width:24px;height:24px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px}
 .eh-voice-participant-menu-header>button:hover{color:var(--hud-highlight);background:var(--accent-bg)}
+.eh-voice-participant-menu:modal{position:fixed;inset:auto;margin:0;transform:none;box-sizing:border-box}
+.eh-voice-spatial-setup>summary{cursor:pointer;font-weight:700;margin-block:8px}
+.eh-voice-spatial-map{position:relative;height:clamp(180px,35vw,300px);margin-block:12px;border:1px solid var(--border);background:var(--bg)}
+.eh-voice-spatial-map::before,.eh-voice-spatial-map::after{content:'';position:absolute;background:var(--border);pointer-events:none}
+.eh-voice-spatial-map::before{inset:50% 0 auto;height:1px}
+.eh-voice-spatial-map::after{inset:0 auto 0 50%;width:1px}
+.eh-voice-spatial-listener,.eh-voice-spatial-marker{position:absolute;z-index:1;translate:-50% -50%;max-width:28%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eh-voice-spatial-listener{left:50%;top:50%;padding:3px 6px;background:var(--surface);color:var(--muted)}
+.eh-voice-spatial-map .eh-voice-spatial-marker{touch-action:none;cursor:grab}
 @media(max-width:560px){
  #dashboardShell .eh-voice-device-grid{grid-template-columns:minmax(0,1fr)}
 }

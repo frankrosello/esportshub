@@ -1,5 +1,6 @@
 import { AudioPlayer, MicCapture } from './audio.js?v=5';
 import { existingVoiceUid } from './identity.js';
+import { mountSpatialSetup } from './spatial.js';
 
 const defaults = {mode:'activation', noiseSuppression:true, volume:1, threshold:.010, playbackBoost:0};
 
@@ -237,14 +238,18 @@ export function mountVoiceSettings(host, accountId, onChange) {
         copy.append(create('strong',label),note);item.append(radio,copy);profileList.append(item);
     }
     custom.hidden=options.profile!=='custom';
-    profiles.append(profileList,custom,toggle('stereoVoice','Stereo positioning'));
+    profiles.append(profileList,custom);
+    const spatial=mountSpatialSetup();
+    const spatialSection=section('3D Sound');
+    spatialSection.append(toggle('stereoVoice','Enable 3D Sound',spatial.setEnabled),spatial.element);
+    spatial.setEnabled(options.stereoVoice);
     custom.append(row('Microphone mode',mode));
     const advanced=create('details');advanced.className='eh-voice-setting-section eh-voice-advanced';
     advanced.append(create('summary','Advanced voice settings'),
         toggle('autoGainControl','Automatic gain control'),
         slider('playbackBoost','Playback boost',0,12,1,v=>'+'+v+' dB'));
     const account=section('TeamSpeak identity');account.append(identity,link);
-    panel.append(devices,profiles,advanced,account);
+    panel.append(devices,profiles,spatialSection,advanced,account);
     host.replaceChildren(panel);
     return {
         values:()=>effectiveOptions(options),
@@ -252,11 +257,11 @@ export function mountVoiceSettings(host, accountId, onChange) {
         setRoom(next){
             if(room===next)return;
             stopTest();
-            room=next;
+            room=next; spatial.setRoom(room);
             link.disabled=!room||!existingUid;
         },
         setLevel(level){if(!context)meter.value=Math.min(level,meter.max);},
         stopTest,
-        destroy(){disposed=true;navigator.mediaDevices?.removeEventListener('devicechange',refreshDevices);stopTest();panel.remove();}
+        destroy(){disposed=true;spatial.setRoom(null);navigator.mediaDevices?.removeEventListener('devicechange',refreshDevices);stopTest();panel.remove();}
     };
 }

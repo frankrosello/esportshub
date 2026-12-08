@@ -58,7 +58,7 @@ export function createVoiceMenu({preferences, applyVolume, moderatorAction, self
         return button;
     }
     return {
-        open(person, anchor, {self, muted, deafened, admin}) {
+        open(person, anchor, {self, muted, deafened, admin, point}) {
             opener = anchor;
             openTarget = person.uid;
             const menu = create('div','', 'eh-voice-participant-options');
@@ -117,9 +117,18 @@ export function createVoiceMenu({preferences, applyVolume, moderatorAction, self
             dialog.replaceChildren(menu);
             if (!dialog.open) dialog.showModal();
             const anchorBounds=anchor.getBoundingClientRect();
+            const left=point?.x ?? anchorBounds.left;
+            const below=(point?.y ?? anchorBounds.bottom)+4;
+            const edge=8;
+            dialog.style.maxHeight='';
             const box=dialog.getBoundingClientRect();
-            dialog.style.left=Math.max(8,Math.min(innerWidth-box.width-8,anchorBounds.left))+'px';
-            dialog.style.top=Math.max(8,Math.min(innerHeight-box.height-8,anchorBounds.bottom+4))+'px';
+            const roomBelow=innerHeight-below-edge;
+            const above=(point?.y ?? anchorBounds.top)-4;
+            const useBelow=box.height<=roomBelow || roomBelow>=above-edge;
+            dialog.style.maxHeight=Math.max(1,useBelow?roomBelow:above-edge)+'px';
+            const height=dialog.getBoundingClientRect().height;
+            dialog.style.left=Math.max(edge,Math.min(innerWidth-box.width-edge,left))+'px';
+            dialog.style.top=Math.max(edge,useBelow?below:above-height)+'px';
         },
         sync(roster) {
             if (dialog.open && !roster.some(person=>person.uid===openTarget)) dialog.close();

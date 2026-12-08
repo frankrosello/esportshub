@@ -88,7 +88,7 @@ async function ensureAudioSettings(uid){
  }
  if(!uid)return null;
  if(audioSettings)return audioSettings;
- audioSettingsLoad??=import('../voice/settings.js?v=2').then(({mountVoiceSettings})=>{
+ audioSettingsLoad??=import('../voice/settings.js?v=3').then(({mountVoiceSettings})=>{
   if(owner()!==uid||audioSettingsOwner!==uid)return null;
   audioSettings=mountVoiceSettings(voiceSettingsHost,uid,options=>activeVoice?.room?.applyAudioOptions(options));
   return audioSettings;
@@ -170,7 +170,7 @@ const voiceDock=el('section','eh-voice-dock');voiceDock.hidden=true;voiceDock.se
 const voiceDockHeader=el('header','eh-voice-dock-header'),voiceDockTitle=el('div','eh-voice-dock-title'),voiceDockName=el('strong'),voiceDockState=el('small','eh-muted','Connecting…'),voiceDockMinimize=iconButton('Hide Call','collapse'),voiceDockLeave=iconButton('Leave Call','hangup');voiceDockMinimize.classList.add('eh-voice-dock-minimize');voiceDockLeave.classList.add('eh-voice-dock-leave');voiceDockState.setAttribute('role','status');voiceDockTitle.append(voiceDockName,voiceDockState);voiceDockHeader.append(voiceDockTitle,voiceDockMinimize,voiceDockLeave);voiceDock.append(voiceDockHeader);
 const voiceProgress=iconButton('Return to call','phone'),voiceProgressText=el('span','eh-call-progress-text'),voiceProgressLabel=el('strong','','Call in progress'),voiceProgressTimer=el('small','','00:00');voiceProgress.classList.add('eh-call-progress');voiceProgressText.append(voiceProgressLabel,voiceProgressTimer);voiceProgress.append(voiceProgressText);voiceDockHeader.prepend(voiceProgress);
 const voiceSidebar=el('div','eh-voice-sidebar'),voiceSidebarLabel=el('button','eh-btn tiny eh-voice-sidebar-open'),voiceSidebarLeave=iconButton('Leave Call','hangup');voiceSidebarLeave.classList.add('eh-voice-dock-leave');voiceSidebar.hidden=true;voiceSidebarLabel.type=voiceSidebarLeave.type='button';voiceSidebar.append(voiceSidebarLabel,voiceSidebarLeave);aside.append(voiceSidebar);
-const voiceStyle=document.createElement('link');voiceStyle.rel='stylesheet';voiceStyle.href=new URL('css/voice.css?v=voice-layout-4',document.baseURI).href;document.head.append(voiceStyle);
+const voiceStyle=document.createElement('link');voiceStyle.rel='stylesheet';voiceStyle.href=new URL('css/voice.css?v=voice-spatial-1',document.baseURI).href;document.head.append(voiceStyle);
 function setVoiceExpanded(expanded){voiceDock.classList.toggle('is-minimized',!expanded);const label=expanded?'Hide Call':'Show Call';voiceDockMinimize.title=label;voiceDockMinimize.setAttribute('aria-label',label);voiceDockMinimize.setAttribute('aria-expanded',String(expanded));fitHeight();}
 function makeVoiceClock(serverNow){return Number.isFinite(serverNow)?{serverNow,receivedAt:performance.now()}:null;}
 function voiceClockNow(clock){return clock?clock.serverNow+performance.now()-clock.receivedAt:Date.now();}
@@ -195,7 +195,7 @@ teamCallButton.onclick=async()=>{
  if(activeVoice){if(activeVoice.team!==id){status.textContent='Leave the current team call before joining another.';return;}layout.classList.add('im-thread-open');setVoiceExpanded(true);return;}
  teamCallButton.disabled=true;
  try{
-  const {mountVoiceRoom}=await import('./voice-room.js?v=21');
+  const {mountVoiceRoom}=await import('./voice-room.js?v=22');
   if(!valid(version)||owner()!==uid||peerId!==id||window.Clerk?.session!==session)throw Error('Your conversation or account changed.');
   const container=el('div','eh-native-voice-container');voiceDock.append(container);voiceDockName.textContent=data.peer.name+' · Voice';voiceDockState.textContent='Ready to join';voiceDock.hidden=false;voiceSidebar.hidden=false;voiceSidebarLabel.textContent=data.peer.name+' · Voice';thread.classList.add('has-voice-call');setVoiceExpanded(true);
   const state={team:id,teamName:data.peer.name,container,room:null};activeVoice=state;
@@ -204,7 +204,7 @@ teamCallButton.onclick=async()=>{
   const ownAvatarUrl=profileImage&&trustedAvatar(profileImage)?profileImage:null;
   const preferences=await ensureAudioSettings(uid);
   if(!preferences||!stillCurrent())throw Error('Unable to load voice settings.');
-  state.room=mountVoiceRoom(container,{audioOptions:preferences.values(),onLevel:level=>preferences.setLevel(level),onMode:mode=>preferences.setMode(mode),userId:uid,teamName:data.peer.name,avatarUrl:ownAvatarUrl,nickname:s.me?.user?.username||s.me?.user?.display_name||'EsportsHub player',authorize:async()=>{if(!stillCurrent())throw Error('Voice session changed.');const result=await call(threadPath(id)+'/voice/authorize','POST',{});if(!stillCurrent()||result?.authorized!==true||result.teamId!==id.slice(5)||typeof result.ticket!=='string'||!result.ticket)throw Error('Voice access unavailable.');return result.ticket;},onState:(message,connected)=>updateVoiceProgress(state,message,connected),onLeave:closeVoice,onTiming:timing=>{if(activeVoice===state){state.serverStartedAt=timing.callStartedAt;state.clock=makeVoiceClock(timing.serverNow);}},onControls:controls=>syncGlobalVoiceControls(state,controls)});
+  state.room=mountVoiceRoom(container,{audioOptions:preferences.values(),onLevel:level=>preferences.setLevel(level),onMode:mode=>preferences.setMode(mode),userId:uid,teamId:id,teamName:data.peer.name,avatarUrl:ownAvatarUrl,nickname:s.me?.user?.username||s.me?.user?.display_name||'EsportsHub player',authorize:async()=>{if(!stillCurrent())throw Error('Voice session changed.');const result=await call(threadPath(id)+'/voice/authorize','POST',{});if(!stillCurrent()||result?.authorized!==true||result.teamId!==id.slice(5)||typeof result.ticket!=='string'||!result.ticket)throw Error('Voice access unavailable.');return result.ticket;},onState:(message,connected)=>updateVoiceProgress(state,message,connected),onLeave:closeVoice,onTiming:timing=>{if(activeVoice===state){state.serverStartedAt=timing.callStartedAt;state.clock=makeVoiceClock(timing.serverNow);}},onControls:controls=>syncGlobalVoiceControls(state,controls)});
   preferences.setRoom(state.room);
  }catch(error){closeVoice();if(valid(version))status.textContent=error.message||'Unable to join your team call.';}
  finally{teamCallButton.disabled=false;}
