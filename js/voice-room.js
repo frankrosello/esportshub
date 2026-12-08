@@ -3,6 +3,8 @@ import { existingVoiceIdentity, existingVoiceUid } from '../voice/identity.js';
 
 import { formatVoiceDuration, prepareVoiceAvatar } from '../voice/presence.js';
 
+import { createVoiceMenu, createVoicePreferences } from '../voice/participants.js';
+
 const gatewayOrigin = 'https://voice-pilot.esportshub.tech';
 export function teamSpeakNickname(value,userId){
   const clean=(typeof value==='string'?value:'').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').replace(/\s+/g,' ').trim();
@@ -18,17 +20,30 @@ function setControl(b,text,name){b.setAttribute('aria-label',text);b.title=text;
 const button = (text, name, action, kind='') => { const b=node('button','eh-btn tiny eh-call-control '+kind); b.type='button'; b.onclick=action; b.append(node('span','eh-call-circle'),node('span','eh-call-label'));setControl(b,text,name);return b; };
 
 // Native EsportsHub voice panel. No iframe, shared cookies or gateway UI.
-export function mountVoiceRoom(container, {authorize, nickname, userId, teamName, avatarUrl, settingsHost, onState, onLeave, onControls, onTiming}) {
+export function mountVoiceRoom(container, {authorize, nickname, userId, teamName, avatarUrl, audioOptions, onLevel, onMode, onState, onLeave, onControls, onTiming}) {
   let socket=null, context=null, player=null, mic=null, closed=false, joined=false, opening=false, muted=false, deafened=false, ptt=false, ownId=null, roster=[], talkers=new Set(), timer=null;
-  let volume=1, micGeneration=0, threshold=0.010;
-  const boostKey='eh-voice-playback-boost:'+userId;
-  let playbackBoost=0;
-  try {
-    const saved=Number(localStorage.getItem(boostKey));
-    if(Number.isFinite(saved))playbackBoost=Math.max(0,Math.min(12,saved));
-  }catch{}
-  let openMic=false, noiseSuppression=true, monitoring=false;
-  let localSpeaking=false;
+  let {volume,threshold,playbackBoost,noiseSuppression}=audioOptions;
+  let micGeneration=0, openMic=false, monitoring=false;
+  let localSpeaking=false, voiceModerator=false, serverMuted=false, serverDeafened=false;
+  const participantPreferences=createVoicePreferences(userId);
+  const appliedVolumes=new Map();
+  function applyParticipantVolume(person, setting){
+    const volume=setting.muted?0:setting.volume;
+    if(appliedVolumes.get(person.id)?.uid===person.uid&&appliedVolumes.get(person.id)?.volume===volume)return;
+    appliedVolumes.set(person.id,{uid:person.uid,volume});
+    send('setClientVolume',{clientId:person.id,volume});
+  }
+  function syncParticipantVolumes(){
+    const ids=new Set(roster.map(person=>person.id));
+    for(const id of appliedVolumes.keys())if(!ids.has(id))appliedVolumes.delete(id);
+    for(const person of roster)if(person.id!==ownId&&person.uid)applyParticipantVolume(person,participantPreferences.get(person.uid));
+  }
+  const participantMenu=createVoiceMenu({
+    preferences:participantPreferences,
+    applyVolume:applyParticipantVolume,
+    moderatorAction:(person,action,enabled)=>send('moderateVoice',{clientId:person.id,targetUid:person.uid,action,enabled}),
+    selfAction:action=>{if(action==='mute')void toggleMic();else deafen.click();}
+  });
   let avatarRequest=null, avatarTimer=null, avatarDisplay=false;
   const avatarImages=new Map(), requestedAvatars=new Set();
   const room=node('section','eh-native-voice'); room.setAttribute('aria-label','Team voice room');
@@ -42,62 +57,10 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   };
   const participantClock=setInterval(tickParticipantTimers,1000); const controls=node('div','eh-native-voice-controls');
   const join=button('Join voice','phone',()=>void connect(),'is-join'); const mute=button('Mute','mic',()=>void toggleMic()); const deafen=button('Deafen','headphones',()=>{deafened=!deafened;player?.setVolume(deafened?0:volume);send('setOutputMuted',{muted:deafened});setControl(deafen,deafened?'Undeafen':'Deafen',deafened?'deafen':'headphones');deafen.setAttribute('aria-pressed',String(deafened));render();});
-  const pttButton=button('Push to talk','radio',()=>setInputMode(ptt?'activation':'ptt'));
+  const pttButton=button('Push to talk','radio',()=>onMode(ptt?'activation':'ptt'));
   const hold=button('Hold to talk','mic',()=>{});hold.hidden=true;const press=on=>{if(mic)mic.pttPressed=on;hold.setAttribute('aria-pressed',String(on));};hold.onpointerdown=e=>{hold.setPointerCapture(e.pointerId);press(true);};hold.onpointerup=hold.onpointercancel=hold.onlostpointercapture=hold.onblur=()=>press(false);hold.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(true);}};hold.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(false);}};
-  const settings=node('section','eh-native-voice-settings eh-voice-settings-controls');
-  settings.setAttribute('aria-label','Call audio controls');
-  const identityInfo=node('p','eh-muted','Looking for existing TeamSpeak identity…');
-  const register=node('button','eh-btn tiny','Link approved identity');register.type='button';register.disabled=true;
-  register.onclick=()=>void connect(true);
-  void existingVoiceUid(userId).then(uid=>{identityInfo.textContent=uid?'Existing browser UID: '+uid:'TeamSpeak setup happens when you join voice.';register.disabled=!uid;});
-  settings.append(identityInfo,register);
-  const slider=(label,value,min,max,step,fn)=>{const row=node('label','',label),r=node('input');r.type='range';r.min=min;r.max=max;r.step=step;r.value=value;r.oninput=()=>fn(Number(r.value));row.append(r);return row;};
-  const modeLabel=node('label','','Microphone mode'), mode=node('select');
-  for(const [value,label] of [['activation','Voice activation'],['ptt','Push to talk'],['open','Open mic']]){
-    const option=node('option','',label);option.value=value;mode.append(option);
-  }
-  mode.onchange=()=>setInputMode(mode.value);modeLabel.append(mode);
-  const suppressionLabel=node('label','','Noise suppression'), suppression=node('input');
-  suppression.type='checkbox';suppression.checked=true;
-  suppression.onchange=async()=>{
-    const enabled=suppression.checked, track=mic?.stream?.getAudioTracks()[0];
-    noiseSuppression=enabled;
-    if(!track)return;
-    suppression.disabled=true;
-    try {
-      await track.applyConstraints({...track.getConstraints(),noiseSuppression:enabled});
-      if(track.getSettings().noiseSuppression!==enabled) update('This microphone or browser may not support noise suppression.');
-    } catch {
-      noiseSuppression=!enabled;suppression.checked=noiseSuppression;
-      update('Could not change noise suppression.');
-    } finally { suppression.disabled=false; }
-  };
-  suppressionLabel.append(suppression);
-  const preview=node('button','eh-btn tiny','Test microphone');
-  preview.type='button';preview.disabled=true;preview.title='Use headphones to avoid feedback. Your preview is local.';
-  preview.onclick=()=>setMonitoring(!monitoring);
-  const levelLabel=node('label','','Microphone input level');
-  const levelMeter=node('meter');
-  levelMeter.min=0;levelMeter.max=.10;levelMeter.value=0;
-  levelMeter.setAttribute('aria-label','Microphone input level');
-  levelLabel.append(levelMeter);
-  const boostLabel=node('label');
-  const boostCaption=node('span','','Playback boost');
-  const boostInput=node('input');
-  const boostValue=node('output','eh-muted','+'+playbackBoost+' dB');
-  boostInput.type='range';boostInput.min=0;boostInput.max=12;boostInput.step=1;boostInput.value=playbackBoost;
-  boostInput.setAttribute('aria-valuetext','+'+playbackBoost+' dB');
-  boostInput.oninput=()=>{
-    playbackBoost=Number(boostInput.value);
-    boostValue.textContent='+'+playbackBoost+' dB';
-    boostInput.setAttribute('aria-valuetext',boostValue.textContent);
-    player?.setPlaybackBoost(playbackBoost);
-    try{localStorage.setItem(boostKey,String(playbackBoost));}catch{}
-  };
-  boostLabel.append(boostCaption,boostInput,boostValue);
-  settings.append(modeLabel,suppressionLabel,preview,levelLabel,boostLabel,slider('Speaker volume',1,0,1.5,.05,v=>{volume=v;player?.setVolume(deafened?0:v);}),slider('Voice activation threshold',threshold,.001,.1,.001,v=>{threshold=v;if(mic)mic.threshold=v;}));
   function setInputMode(value){
-    mode.value=value;ptt=value==='ptt';openMic=value==='open';
+    ptt=value==='ptt';openMic=value==='open';
     pttButton.setAttribute('aria-pressed',String(ptt));hold.hidden=!ptt;
     if(mic){mic.pushToTalk=ptt;mic.pttPressed=false;mic.continuous=openMic;mic.preRoll=[];mic.pending=[];}
   }
@@ -106,10 +69,10 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     if(monitoring) endLocalVoiceBurst();
     if(mic){mic.preRoll=[];mic.pending=[];mic.activeUntil=0;}
     mic?.setMonitoring(monitoring,player?.getInputNode());
-    preview.textContent=monitoring?'Stop microphone test':'Test microphone';
+    return monitoring;
   }
   for(const control of [mute,deafen,pttButton,hold])control.setAttribute('aria-pressed','false');
-  controls.append(join,mute,deafen,pttButton,hold,button('Leave call','hangup',onLeave,'is-leave'));room.append(header,grid,controls);container.replaceChildren(room);settingsHost?.append(settings);
+  controls.append(join,mute,deafen,pttButton,hold,button('Leave call','hangup',onLeave,'is-leave'));room.append(header,grid,controls);container.replaceChildren(room);setInputMode(audioOptions.mode);
   function update(message){state.textContent=message;state.classList.toggle('is-live',joined);onState(message,joined);}
   function playerAvatar(initials, imageUrl){
     const avatar=node('span','eh-native-voice-avatar',initials);
@@ -145,7 +108,7 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     }
     clearTimeout(avatarTimer);avatarRequest=null;requestRosterAvatar();
   }
-  function render(){grid.replaceChildren();if(!roster.length){const idle=node('div','eh-native-voice-idle');idle.append(playerAvatar(String(nickname||'Player').slice(0,2).toUpperCase(),avatarUrl),node('strong','',opening?'Connecting…':joined?'Waiting for participants…':'Ready to join'),node('small','eh-muted','EsportsHub sets up your TeamSpeak identity on your first join. Your team channel may require an admin to grant access.'));grid.append(idle);}for(const person of roster){const speaking=person.id===ownId?localSpeaking:talkers.has(person.id);const tile=node('article','eh-native-voice-person'+(speaking?' is-speaking':''));const name=String(person.name||'Player');const imageUrl=(person.id===ownId&&avatarUrl)||avatarImages.get(person.id+':'+person.avatarHash?.toLowerCase());const avatar=playerAvatar(name.slice(0,2).toUpperCase(),imageUrl);const caption=node('div','eh-native-voice-caption');const isMuted=person.id===ownId?muted:person.inputMuted;const isDeafened=person.id===ownId?deafened:person.outputMuted;caption.append(node('strong','',name+(person.id===ownId?' (you)':'')));if(isDeafened||isMuted){const mark=icon(isDeafened?'deafen':'micOff');mark.setAttribute('aria-label',isDeafened?'Deafened':'Muted');mark.removeAttribute('aria-hidden');caption.append(mark);}if(Number.isFinite(person.voiceJoinedAt)){const elapsed=node('small','eh-muted',formatVoiceDuration(person.voiceJoinedAt,gatewayNow()));elapsed.dataset.voiceJoinedAt=person.voiceJoinedAt;elapsed.title='Time in channel';caption.append(elapsed);}tile.append(avatar,caption);tile.setAttribute('aria-label',name+' · '+(isDeafened?'Deafened':isMuted?'Muted':speaking?'Speaking':'Listening'));grid.append(tile);}room.classList.toggle('is-joined',joined);mute.disabled=deafen.disabled=pttButton.disabled=hold.disabled=!joined;join.disabled=opening||joined;join.hidden=joined;onControls?.({muted,deafened,speaking:localSpeaking});}
+  function render(){participantMenu.sync(roster);grid.replaceChildren();if(!roster.length){const idle=node('div','eh-native-voice-idle');idle.append(playerAvatar(String(nickname||'Player').slice(0,2).toUpperCase(),avatarUrl),node('strong','',opening?'Connecting…':joined?'Waiting for participants…':'Ready to join'),node('small','eh-muted','EsportsHub sets up your TeamSpeak identity on your first join. Your team channel may require an admin to grant access.'));grid.append(idle);}for(const person of roster){const speaking=person.id===ownId?localSpeaking:talkers.has(person.id);const tile=node('article','eh-native-voice-person'+(speaking?' is-speaking':''));const name=String(person.name||'Player');const imageUrl=(person.id===ownId&&avatarUrl)||avatarImages.get(person.id+':'+person.avatarHash?.toLowerCase());const avatar=playerAvatar(name.slice(0,2).toUpperCase(),imageUrl);const caption=node('div','eh-native-voice-caption');const isMuted=person.id===ownId?muted||serverMuted:person.inputMuted||person.muted;const isDeafened=person.id===ownId?deafened||serverDeafened:person.outputMuted||person.deafened;caption.append(node('strong','',name+(person.id===ownId?' (you)':'')));if(isDeafened||isMuted){const mark=icon(isDeafened?'deafen':'micOff');mark.setAttribute('aria-label',isDeafened?'Deafened':'Muted');mark.removeAttribute('aria-hidden');caption.append(mark);}if(Number.isFinite(person.voiceJoinedAt)){const elapsed=node('small','eh-muted',formatVoiceDuration(person.voiceJoinedAt,gatewayNow()));elapsed.dataset.voiceJoinedAt=person.voiceJoinedAt;elapsed.title='Time in channel';caption.append(elapsed);}const more=node('button','eh-voice-participant-more','⋯');more.type='button';more.setAttribute('aria-label','Voice options for '+name);more.setAttribute('aria-haspopup','dialog');const openMenu=()=>participantMenu.open(person,more,{self:person.id===ownId,muted,deafened,admin:voiceModerator});more.onclick=openMenu;tile.oncontextmenu=event=>{event.preventDefault();openMenu();};tile.append(avatar,caption,more);tile.setAttribute('aria-label',name+' · '+(isDeafened?'Deafened':isMuted?'Muted':speaking?'Speaking':'Listening'));grid.append(tile);}room.classList.toggle('is-joined',joined);mute.disabled=deafen.disabled=pttButton.disabled=hold.disabled=!joined;join.disabled=opening||joined;join.hidden=joined;onControls?.({muted,deafened,speaking:localSpeaking});}
   function send(type,extra={}){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...extra}));}
   function setLocalSpeaking(speaking){
     if(localSpeaking===speaking)return;
@@ -157,17 +120,17 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     send('endVoiceAudio');
     setLocalSpeaking(false);
   }
-  function stopMic(){micGeneration++;endLocalVoiceBurst();setMonitoring(false);preview.disabled=true;levelMeter.value=0;mic?.stop();mic=null;}
+  function stopMic(){micGeneration++;endLocalVoiceBurst();setMonitoring(false);onLevel(0);mic?.stop();mic=null;}
   async function startMic(){
     const generation=++micGeneration;
     const capture=new MicCapture(context,{
       threshold,hangoverSeconds:.45,useWorklet:true,echoCancellation:true,noiseSuppression,autoGainControl:false,
       onLevel:level=>{
-        if(generation===micGeneration&&settings.getClientRects().length)levelMeter.value=Math.min(level,levelMeter.max);
+        if(generation===micGeneration)onLevel(level);
       },
       onFrame:pcm=>{
         if(generation!==micGeneration)return;
-        const transmitting=joined&&!muted&&!monitoring&&socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<262144;
+        const transmitting=joined&&!muted&&!serverMuted&&!serverDeafened&&!monitoring&&socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<262144;
         if(transmitting){
           send('sendAudio',{pcm});
           setLocalSpeaking(true);
@@ -178,7 +141,8 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     try{
       await capture.start();
       if(closed||!joined||generation!==micGeneration){capture.stop();return;}
-      mic=capture;setInputMode(mode.value);preview.disabled=false;
+      mic=capture;
+      mic.pushToTalk=ptt;mic.continuous=openMic;
       muted=false;send('setInputMuted',{muted:false});setControl(mute,'Mute','mic');
     }catch{
       capture.stop();if(closed||generation!==micGeneration)return;
@@ -187,23 +151,41 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     mute.setAttribute('aria-pressed',String(muted));render();
   }
   async function toggleMic(){if(!joined)return;if(mic){stopMic();muted=true;send('setInputMuted',{muted:true});setControl(mute,'Unmute','micOff');}else await startMic();mute.setAttribute('aria-pressed',String(muted));render();}
-  function cleanup(){gatewayClock=null;clearTimeout(timer);clearTimeout(avatarTimer);avatarRequest=null;avatarDisplay=false;avatarImages.clear();requestedAvatars.clear();stopMic();if(socket){const old=socket;socket=null;try{old.close();}catch{}}player?.dispose();player=null;if(context){void context.close().catch(()=>{});context=null;}joined=false;opening=false;ownId=null;roster=[];talkers.clear();render();}
+  function cleanup(){voiceModerator=false;serverMuted=false;serverDeafened=false;appliedVolumes.clear();gatewayClock=null;clearTimeout(timer);clearTimeout(avatarTimer);avatarRequest=null;avatarDisplay=false;avatarImages.clear();requestedAvatars.clear();stopMic();if(socket){const old=socket;socket=null;try{old.close();}catch{}}player?.dispose();player=null;if(context){void context.close().catch(()=>{});context=null;}joined=false;opening=false;ownId=null;roster=[];talkers.clear();render();}
   async function connect(registerOnly=false){if(closed||opening||joined)return;opening=true;render();update('Authorizing…');
     try{const existing=registerOnly?existingVoiceIdentity(userId):null;if(registerOnly&&!existing)throw Error('No existing identity found in this browser.');if(!registerOnly){context=new AudioContext({sampleRate:48000});player=new AudioPlayer(context);player.setPlaybackBoost(playbackBoost);player.setVolume(deafened?0:volume);player.unlock();void context.resume().catch(()=>{});}const ticket=await authorize();if(closed)return;if(typeof ticket!=='string'||!ticket)throw Error('Voice authorization unavailable.');const ws=new WebSocket('wss://'+new URL(gatewayOrigin).host+'/ws',['eh-voice-v1',ticket]);socket=ws;
       timer=setTimeout(()=>{if(socket===ws&&!joined){cleanup();update('Voice connection timed out. Try joining again.');}},20000);
       ws.onopen=()=>{if(socket!==ws||closed)return;if(ws.protocol!=='eh-voice-v1'){cleanup();update('Gateway does not support native calls.');}};
       let hello=false;
-      ws.onmessage=event=>{if(socket!==ws||closed||typeof event.data!=='string')return;let msg;try{msg=JSON.parse(event.data);}catch{return;}switch(msg.type){case 'hello':if(hello)return;hello=true;if(msg.identityRegistration!==true){cleanup();update('Identity-aware gateway update required.');return;}if(registerOnly){send('registerIdentity',{identity:existing});update('Linking approved identity…');}else{send('connect',{nickname:teamSpeakNickname(nickname,userId)});update('Joining TeamSpeak…');}break;case 'identityRegistration':if(!registerOnly)return;cleanup();update(msg.ok?'Existing identity linked. Join voice when ready.':'Identity not approved. Contact your administrator.');break;case 'connected':break;case 'voiceTiming':
+      ws.onmessage=event=>{if(socket!==ws||closed||typeof event.data!=='string')return;let msg;try{msg=JSON.parse(event.data);}catch{return;}switch(msg.type){case 'hello':if(hello)return;hello=true;if(msg.identityRegistration!==true){cleanup();update('Identity-aware gateway update required.');return;}if(registerOnly){send('registerIdentity',{identity:existing});update('Linking approved identity…');}else{send('connect',{nickname:teamSpeakNickname(nickname,userId)});update('Joining TeamSpeak…');}break;case 'identityRegistration':if(!registerOnly)return;cleanup();update(msg.ok?'Existing identity linked. Join voice when ready.':'Identity not approved. Contact your administrator.');break;case 'connected':break;case 'voiceRestriction':serverMuted=msg.muted===true;serverDeafened=msg.deafened===true;if(serverMuted||serverDeafened)endLocalVoiceBurst();update(serverDeafened?'Server deafened':serverMuted?'Server muted':'Voice connected');render();break;case 'voiceModerationResult':roster=roster.map(person=>person.id===msg.clientId?{...person,muted:msg.muted,deafened:msg.deafened}:person);render();break;case 'voiceTiming':
         if(!joined||!Number.isFinite(msg.serverNow)||!Array.isArray(msg.clients))break;
         gatewayClock={serverNow:msg.serverNow,receivedAt:performance.now()};
-        {const times=new Map(msg.clients.map(client=>[client.id,client.joinedAt]));
-        const updated=roster.map(client=>({...client,voiceJoinedAt:times.get(client.id)}));
-        const changed=updated.some((client,index)=>client.voiceJoinedAt!==roster[index].voiceJoinedAt);
+        {const times=new Map(msg.clients.map(client=>[client.id,client]));
+        const updated=roster.map(client=>{
+          const timing=times.get(client.id);
+          if(!timing)return client;
+          return {...client,voiceJoinedAt:timing.joinedAt,
+            webVoiceClient:timing.webVoiceClient??client.webVoiceClient,
+            muted:timing.muted??client.muted,deafened:timing.deafened??client.deafened};
+        });
+        const changed=updated.some((client,index)=>['voiceJoinedAt','webVoiceClient','muted','deafened']
+          .some(key=>client[key]!==roster[index][key]));
         roster=updated;if(changed)render();else tickParticipantTimers();}
         onTiming?.({serverNow:msg.serverNow,callStartedAt:Number.isFinite(msg.callStartedAt)?msg.callStartedAt:null});
-        break;case 'voiceAvatar':receiveAvatar(msg);break;case 'channels':if(registerOnly||!Array.isArray(msg.clients)||!msg.clients.some(c=>c.id===msg.ownClientId))return;roster=msg.clients.filter(c=>!c.isQuery);avatarDisplay=msg.voiceAvatarDisplay===true;ownId=msg.ownClientId;if(!joined){joined=true;opening=false;clearTimeout(timer);update('Voice connected');void startMic();if(msg.avatarSyncEnabled&&avatarUrl){void prepareVoiceAvatar(avatarUrl).then(image=>{if(image&&joined&&socket===ws)send('syncOwnAvatar',{image});}).catch(()=>{});}}render();requestRosterAvatar();break;case 'talkers':if(Array.isArray(msg.clients)){talkers=new Set(msg.clients);render();}break;case 'audioOut':if(joined&&!deafened&&typeof msg.pcm==='string'){try{player?.playFrame(msg.pcm);}catch{}}break;case 'error':cleanup();update(String(msg.message||'Gateway connection failed.').slice(0,200));break;case 'disconnected':cleanup();update('Disconnected from TeamSpeak.');break;}};
+        break;case 'voiceAvatar':receiveAvatar(msg);break;case 'channels':if(registerOnly||!Array.isArray(msg.clients)||!msg.clients.some(c=>c.id===msg.ownClientId))return;roster=msg.clients.filter(c=>!c.isQuery);voiceModerator=msg.voiceModerator===true;avatarDisplay=msg.voiceAvatarDisplay===true;ownId=msg.ownClientId;if(!joined){joined=true;opening=false;clearTimeout(timer);update('Voice connected');void startMic();if(msg.avatarSyncEnabled&&avatarUrl){void prepareVoiceAvatar(avatarUrl).then(image=>{if(image&&joined&&socket===ws)send('syncOwnAvatar',{image});}).catch(()=>{});}}render();syncParticipantVolumes();requestRosterAvatar();break;case 'talkers':if(Array.isArray(msg.clients)){talkers=new Set(msg.clients);render();}break;case 'audioOut':if(joined&&!deafened&&!serverDeafened&&typeof msg.pcm==='string'){try{player?.playFrame(msg.pcm);}catch{}}break;case 'error':cleanup();update(String(msg.message||'Gateway connection failed.').slice(0,200));break;case 'disconnected':cleanup();update('Disconnected from TeamSpeak.');break;}};
       ws.onerror=()=>{if(socket===ws){cleanup();update('Could not reach the voice service. Try joining again.');}};ws.onclose=event=>{if(socket===ws){cleanup();update(event.reason||'Disconnected. Join again to reconnect.');}};
     }catch(error){if(!closed){cleanup();update(error.message||'Unable to connect.');}}
   }
-  render();return {toggleMute(){if(joined)void toggleMic();},toggleDeafen(){if(joined)deafen.click();},destroy(){closed=true;clearInterval(participantClock);clearInterval(timingPoll);cleanup();settings.remove();room.remove();}};
+  render();return {linkIdentity(){void connect(true);},setPreview(enabled){return setMonitoring(enabled);},applyAudioOptions(options){
+    const nextMode=ptt?'ptt':openMic?'open':'activation';
+    if(options.mode!==nextMode)setInputMode(options.mode);
+    volume=options.volume;threshold=options.threshold;playbackBoost=options.playbackBoost;
+    player?.setVolume(deafened?0:volume);player?.setPlaybackBoost(playbackBoost);
+    if(mic)mic.threshold=threshold;
+    if(noiseSuppression!==options.noiseSuppression){
+      noiseSuppression=options.noiseSuppression;
+      const track=mic?.stream?.getAudioTracks()[0];
+      if(track)void track.applyConstraints({...track.getConstraints(),noiseSuppression}).catch(()=>update('Could not change noise suppression.'));
+    }
+  },toggleMute(){if(joined)void toggleMic();},toggleDeafen(){if(joined)deafen.click();},destroy(){closed=true;clearInterval(participantClock);clearInterval(timingPoll);cleanup();participantMenu.destroy();room.remove();}};
 }

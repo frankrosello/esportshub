@@ -69,3 +69,18 @@
 @media(min-width:901px){
  #dashboardShell.eh-sidebar-collapsed #sidebar .eh-sidebar-voice-actions{flex-wrap:wrap;justify-content:center}
 }
+.eh-native-voice .eh-native-voice-person{position:relative}
+.eh-voice-participant-more{position:absolute;top:4px;right:4px;width:30px;height:30px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:20px}
+.eh-voice-participant-more:hover,.eh-voice-participant-more:focus-visible{color:var(--hud-highlight);background:var(--accent-bg)}
+.eh-voice-participant-menu{position:fixed;inset:auto;margin:0;width:min(250px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:10px;overflow:auto}
+.eh-voice-participant-menu::backdrop{background:transparent}
+.eh-voice-participant-options{display:grid;gap:5px}
+.eh-voice-participant-options>strong{padding:6px 8px;overflow:hidden;text-overflow:ellipsis}
+.eh-voice-participant-options>label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px}
+.eh-voice-participant-options input[type=range]{min-width:0;width:80px;accent-color:var(--hud-highlight)}
+.eh-voice-participant-options input[type=checkbox]{accent-color:var(--hud-highlight)}
+.eh-voice-participant-options>button{padding:8px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.eh-voice-participant-options>button:hover,.eh-voice-participant-options>label:hover{background:var(--accent-bg)}
+.eh-voice-participant-options .eh-voice-moderation-heading{margin-top:4px;border-top:1px solid var(--border)}
+.eh-voice-participant-options .eh-voice-moderation-action{color:var(--red,#d75b69)}
+.eh-settings-nav>.eh-settings-signout{width:100%;text-align:left;color:var(--red,#d75b69)}
