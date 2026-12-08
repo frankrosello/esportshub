@@ -30,7 +30,7 @@ search.addEventListener('keydown',event=>{if(listMobile.matches&&event.key==='Es
 const thread=el('section','im-thread'),threadHead=el('header','im-thread-heading'),back=iconButton('Back to Buddy List','back'),identity=el('div','im-peer'),actions=el('div','im-thread-actions'),favorite=iconButton('Add to Buddies','star'),block=iconButton('Block Contact','block');const membersButton=el('button','eh-btn tiny im-group-members','Members');membersButton.type='button';membersButton.setAttribute('aria-label','Members');membersButton.title='Members';membersButton.replaceChildren(el('span','im-member-label','Members'));membersButton.insertAdjacentHTML('beforeend','<svg class="im-member-icon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2H3m13-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1" stroke-linecap="round" stroke-linejoin="round"/></svg>');membersButton.hidden=true;membersButton.onclick=()=>showGroupRoster();actions.append(membersButton,favorite,block);threadHead.append(back,identity,actions);
 const threadSearch=el('input','im-history-search');threadSearch.type='search';threadSearch.placeholder='Search This Conversation';threadSearch.setAttribute('aria-label','Search this conversation');
 const teamCallButton=iconButton('Start / Join Call','phone');teamCallButton.classList.add('im-team-call');teamCallButton.hidden=true;actions.prepend(teamCallButton);
-const voiceSettingsButton=el('button','eh-btn tiny','Voice Settings');voiceSettingsButton.type='button';voiceSettingsButton.hidden=true;asideHead.append(voiceSettingsButton);
+const voiceSettingsButton=el('button','eh-btn tiny','Team Voice Settings');voiceSettingsButton.type='button';voiceSettingsButton.hidden=true;
 voiceSettingsButton.onclick=()=>void openVoiceSettings();
 async function openVoiceSettings(){
  if(!owner()||activeViewRole!=='admin')return;
@@ -74,14 +74,18 @@ voiceSettingsPanel.id='settings-panel-voice';
 voiceSettingsPanel.hidden=true;
 let audioSettings=null, audioSettingsOwner='', audioSettingsLoad=null;
 const voiceSettingsHost=el('div','eh-voice-settings-host');
-voiceSettingsPanel.append(el('h2','','Voice & Audio'),voiceSettingsHost);
-document.querySelector('[data-panel="settings"] .eh-settings-content')?.append(voiceSettingsPanel);
+voiceSettingsPanel.append(el('h2','','Voice & Audio'),voiceSettingsHost,voiceSettingsButton);
 const voiceSettingsTab=el('button','','Voice & Audio');
 voiceSettingsTab.type='button';
 voiceSettingsTab.dataset.settingsTab='voice';
 voiceSettingsTab.setAttribute('aria-controls',voiceSettingsPanel.id);
 voiceSettingsTab.onclick=()=>setSettingsTab('voice');
-document.querySelector('[data-panel="settings"] .eh-settings-nav')?.append(voiceSettingsTab);
+const isOperaMini44=/\bOpera Mini\/4\.4\b/i.test(navigator.userAgent);
+panel.classList.toggle('im-opera-mini-compact',isOperaMini44);
+if(!isOperaMini44){
+ document.querySelector('[data-panel="settings"] .eh-settings-content')?.append(voiceSettingsPanel);
+ document.querySelector('[data-panel="settings"] .eh-settings-nav')?.append(voiceSettingsTab);
+}
 async function ensureAudioSettings(uid){
  if(audioSettingsOwner!==uid){
   audioSettings?.destroy();audioSettings=null;audioSettingsLoad=null;audioSettingsOwner=uid;
