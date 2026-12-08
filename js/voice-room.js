@@ -18,7 +18,7 @@ const button = (text, name, action, kind='') => { const b=node('button','eh-btn 
 // Native EsportsHub voice panel. No iframe, shared cookies or gateway UI.
 export function mountVoiceRoom(container, {authorize, nickname, userId, teamName, onState, onLeave}) {
   let socket=null, context=null, player=null, mic=null, closed=false, joined=false, opening=false, muted=false, deafened=false, ptt=false, ownId=null, roster=[], talkers=new Set(), timer=null;
-  let volume=1, micGeneration=0, threshold=0.015;
+  let volume=1, micGeneration=0, threshold=0.010;
   let openMic=false, noiseSuppression=true, monitoring=false;
   let localSpeaking=false;
   const room=node('section','eh-native-voice'); room.setAttribute('aria-label','Team voice room');
@@ -58,7 +58,12 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
   const preview=node('button','eh-btn tiny','Test microphone');
   preview.type='button';preview.disabled=true;preview.title='Use headphones to avoid feedback. Your preview is local.';
   preview.onclick=()=>setMonitoring(!monitoring);
-  settings.append(modeLabel,suppressionLabel,preview,slider('Speaker volume',1,0,1.5,.05,v=>{volume=v;player?.setVolume(deafened?0:v);}),slider('Voice activation threshold',threshold,.005,.1,.005,v=>{threshold=v;if(mic)mic.threshold=v;}));
+  const levelLabel=node('label','','Microphone input level');
+  const levelMeter=node('meter');
+  levelMeter.min=0;levelMeter.max=.10;levelMeter.value=0;
+  levelMeter.setAttribute('aria-label','Microphone input level');
+  levelLabel.append(levelMeter);
+  settings.append(modeLabel,suppressionLabel,preview,levelLabel,slider('Speaker volume',1,0,1.5,.05,v=>{volume=v;player?.setVolume(deafened?0:v);}),slider('Voice activation threshold',threshold,.001,.1,.001,v=>{threshold=v;if(mic)mic.threshold=v;}));
   function setInputMode(value){
     mode.value=value;ptt=value==='ptt';openMic=value==='open';
     pttButton.setAttribute('aria-pressed',String(ptt));hold.hidden=!ptt;
@@ -82,11 +87,14 @@ export function mountVoiceRoom(container, {authorize, nickname, userId, teamName
     localSpeaking=speaking;
     render();
   }
-  function stopMic(){micGeneration++;setLocalSpeaking(false);setMonitoring(false);preview.disabled=true;mic?.stop();mic=null;}
+  function stopMic(){micGeneration++;setLocalSpeaking(false);setMonitoring(false);preview.disabled=true;levelMeter.value=0;mic?.stop();mic=null;}
   async function startMic(){
     const generation=++micGeneration;
     const capture=new MicCapture(context,{
       threshold,hangoverSeconds:.45,useWorklet:true,echoCancellation:true,noiseSuppression,autoGainControl:false,
+      onLevel:level=>{
+        if(generation===micGeneration&&settings.open)levelMeter.value=Math.min(level,levelMeter.max);
+      },
       onFrame:pcm=>{
         if(generation!==micGeneration)return;
         const transmitting=joined&&!muted&&!monitoring&&socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<262144;
