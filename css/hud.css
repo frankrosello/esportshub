@@ -2621,3 +2621,78 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
   font-size:12px!important;
  }
 }
+
+/* Availability workspace and hourly coverage chart. */
+:root body #dashboardShell #pageContent [data-panel=availability] .hud-availability-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start}
+:root body #dashboardShell #pageContent [data-panel=availability] .hud-availability-sidebar{contain:none;height:auto;grid-template-rows:auto!important;align-content:start!important;min-width:0}
+:root body #dashboardShell #pageContent [data-panel=availability] .hud-availability-sidebar>.eh-panel{max-height:none!important;overflow:visible!important;padding:18px!important}
+:root body #dashboardShell #pageContent [data-panel=availability] #practiceSuggestions>[data-windows]{max-height:320px;overflow:auto!important}
+:root body #dashboardShell #pageContent [data-panel=availability] .eh-week-wrap{border:1px solid var(--border)!important;padding:8px;background:var(--bg);overflow-x:auto;min-width:0}
+:root body #dashboardShell #pageContent [data-panel=availability] .eh-week-grid{gap:3px!important;grid-template-columns:56px repeat(7,minmax(0,1fr))!important}
+:root body #dashboardShell #pageContent [data-panel=availability] .eh-week-grid .head{background:var(--surface);padding:7px 0!important;color:var(--ink);font-weight:600}
+:root body #dashboardShell #pageContent [data-panel=availability] .eh-week-grid button.cell{min-height:22px!important;height:22px!important;box-shadow:inset 0 0 0 1px var(--border)}
+:root body #dashboardShell #pageContent [data-panel=availability] .eh-availability-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px;padding:0 0 12px}
+:root body #dashboardShell #pageContent [data-panel=availability] .eh-availability-summary>div{padding:10px!important;min-width:0;background:var(--bg);border:1px solid var(--border)}
+:root body #dashboardShell #pageContent [data-panel=availability] .eh-availability-summary strong{font-size:clamp(16px,2vw,24px)!important;color:var(--hud-highlight)}
+:root body #dashboardShell #pageContent [data-panel=availability] .eh-availability-summary small{overflow-wrap:anywhere}
+.eh-availability-coverage-chart{min-width:0;border-top:1px solid var(--border);padding-top:12px;margin-top:14px}
+.eh-availability-coverage-chart>.eh-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px!important;flex-wrap:wrap}
+.eh-availability-coverage-chart h3{font-size:12px!important;line-height:1.3!important;margin:0}
+.eh-availability-coverage-chart select{width:auto;max-width:100%;font-size:12px!important;padding:5px 8px!important;min-height:34px;margin:0}
+.eh-coverage-bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:90px;padding:4px 0;border-bottom:1px solid var(--border);background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),var(--border) calc(25% - 1px),var(--border) 25%)}
+:root body #dashboardShell button.eh-coverage-hour{display:flex;align-items:flex-end;justify-content:center;width:100%;min-width:0;min-height:0;height:100%;padding:0!important;margin:0!important;border:0!important;clip-path:none!important;box-shadow:none!important;background:transparent!important}
+.eh-coverage-bar{display:block;width:100%;height:var(--coverage-height);background:var(--hud-highlight);opacity:.85}
+.eh-coverage-bar.all-starters{background:#49b585}
+:root body #dashboardShell button.eh-coverage-hour:is(:focus-visible,[aria-pressed=true]){outline:1px solid var(--hud-highlight)!important;outline-offset:1px}
+.eh-coverage-axis{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);padding-top:5px}
+.eh-availability-coverage-chart>p{margin:8px 0 0;font-size:11px!important;min-height:2.8em}
+:root body #dashboardShell #pageContent #hudDashboardAvailability:has(.eh-availability-coverage-chart){height:auto!important;max-height:none!important;overflow:visible!important}
+@media(max-width:1100px){
+ :root body #dashboardShell #pageContent [data-panel=availability] .hud-availability-layout{grid-template-columns:minmax(0,1fr)}
+ :root body #dashboardShell #pageContent [data-panel=availability] .hud-availability-sidebar{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){
+ :root body #dashboardShell #pageContent [data-panel=availability] .eh-week-wrap{padding:4px}
+ :root body #dashboardShell #pageContent [data-panel=availability] .eh-week-grid{grid-template-columns:38px repeat(7,minmax(28px,1fr))!important;min-width:252px!important;gap:2px!important}
+ :root body #dashboardShell #pageContent [data-panel=availability] .eh-week-grid button.cell{height:26px!important;min-height:26px!important}
+ :root body #dashboardShell #pageContent [data-panel=availability] .eh-availability-summary{gap:5px}
+ :root body #dashboardShell #pageContent [data-panel=availability] .eh-availability-summary>div{padding:7px!important}
+}
+/* Desktop agenda keeps the selected event alongside the scrolling index. */
+@media(min-width:901px){
+ :root body #dashboardShell #pageContent [data-panel=schedule] .hud-agenda-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important;align-items:start;gap:18px}
+ :root body #dashboardShell #pageContent [data-panel=schedule] .hud-agenda-detail{position:sticky;top:24px;align-self:start;min-width:0;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain}
+ :root body #dashboardShell #pageContent [data-panel=schedule] .hud-agenda-index{padding:8px!important}
+ :root body #dashboardShell #pageContent [data-panel=schedule] .hud-agenda-choice{padding:12px!important;min-height:76px;gap:12px}
+ :root body #dashboardShell #pageContent [data-panel=schedule] .hud-agenda-choice[aria-current=true]{outline:1px solid var(--hud-highlight);outline-offset:-1px}
+}
+:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror>.eh-pick{width:100%;min-height:60px;height:100%;text-align:left;overflow-wrap:anywhere}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror>:not(.eh-pick){grid-column:1/-1}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-hero{display:grid;gap:12px}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-left:0}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-actions>.eh-btn{min-height:34px;min-width:76px;padding:6px 10px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-member{min-height:74px}
+.eh-roster-faceit-dialog{width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+@media(max-width:1100px){:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-layout{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:400px){:root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:260px){:root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror{grid-template-columns:minmax(0,1fr)}}
+/* Native checkbox controls share the square Voice Settings switch treatment.
+   Native inputs keep their labels, form value, keyboard interaction and semantics. */
+@supports (appearance:none){
+ :root body input[type=checkbox]:not([hidden]):not(.hidden){
+  appearance:none!important;-webkit-appearance:none!important;position:relative;box-sizing:border-box;display:inline-block;vertical-align:middle;flex:0 0 34px!important;
+  width:34px!important;min-width:34px!important;max-width:34px!important;height:18px!important;min-height:18px!important;max-height:18px!important;
+  padding:0!important;margin:0 4px 0 0!important;border:1px solid var(--border,#737373)!important;border-radius:0!important;background:var(--surface-alt,#333)!important;box-shadow:none!important;cursor:pointer;
+ }
+ :root body input[type=checkbox]:not([hidden]):not(.hidden)::before{content:'';display:block;position:absolute;top:3px;left:3px;width:10px;height:10px;background:var(--muted,#aaa);transition:transform .12s ease;pointer-events:none}
+ :root body input[type=checkbox]:checked:not([hidden]):not(.hidden){border-color:var(--hud-highlight,#9975d0)!important;background:var(--accent-bg,#443364)!important}
+ :root body input[type=checkbox]:checked:not([hidden]):not(.hidden)::before{transform:translateX(16px);background:var(--hud-highlight,#9975d0)}
+ :root body input[type=checkbox]:indeterminate:not([hidden]):not(.hidden)::before{transform:translateX(8px);background:var(--hud-highlight,#9975d0)}
+ :root body input[type=checkbox]:focus-visible{outline:2px solid var(--hud-highlight,#9975d0)!important;outline-offset:3px!important}
+ :root body input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
+ @media(prefers-reduced-motion:reduce){:root body input[type=checkbox]::before{transition:none!important}}
+ @media(forced-colors:active){:root body input[type=checkbox]:not([hidden]):not(.hidden){appearance:auto!important;-webkit-appearance:auto!important;width:18px!important;min-width:18px!important;max-width:18px!important;flex-basis:18px!important}:root body input[type=checkbox]::before{display:none!important}}
+}
