@@ -2554,3 +2554,70 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 #loginPage :is(#clerk-sign-in,#clerk-sign-up) .cl-otpCodeFieldDigit[data-active="true"] {
   border-color:var(--hud-highlight)!important;
 }
+
+/* Mobile Settings: aligned category tiles, with a separate account action. */
+@media (max-width:900px) {
+ :root body #dashboardShell #pageContent .eh-settings-nav {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:auto;
+  gap:6px!important;
+  padding:8px!important;
+  align-items:stretch;
+ }
+ :root body #dashboardShell #pageContent .eh-settings-nav > button[data-settings-tab] {
+  display:flex!important;
+  align-items:center;
+  justify-content:flex-start;
+  width:100%!important;
+  min-width:0!important;
+  min-height:48px!important;
+  height:100%;
+  margin:0!important;
+  padding:10px 12px!important;
+  border:1px solid var(--border)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  text-align:left!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  line-height:1.25!important;
+  font-size:13px!important;
+ }
+ :root body #dashboardShell #pageContent .eh-settings-nav > button[data-settings-tab][hidden] {
+  display:none!important;
+ }
+ :root body #dashboardShell #pageContent .eh-settings-nav > button[data-settings-tab][aria-current="page"] {
+  border-color:var(--hud-highlight)!important;
+  box-shadow:inset 3px 0 var(--hud-highlight)!important;
+  color:var(--ink)!important;
+ }
+ :root body #dashboardShell #pageContent .eh-settings-nav > .eh-settings-signout {
+  grid-column:1 / -1;
+  width:100%!important;
+  min-height:44px!important;
+  margin:6px 0 0!important;
+  padding:10px 12px!important;
+  border:1px solid var(--border)!important;
+  color:var(--ink)!important;
+  text-align:center!important;
+  background:transparent!important;
+  clip-path:none!important;
+ }
+ :root body #dashboardShell #pageContent .eh-settings-nav > .eh-settings-signout[hidden],
+ :root body #dashboardShell #pageContent .eh-settings-nav > .eh-settings-signout.hidden {
+  display:none!important;
+ }
+}
+@media (max-width:320px) {
+ :root body #dashboardShell #pageContent .eh-settings-nav {
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:4px!important;
+  padding:5px!important;
+ }
+ :root body #dashboardShell #pageContent .eh-settings-nav > button[data-settings-tab] {
+  min-height:42px!important;
+  padding:8px 10px!important;
+  font-size:12px!important;
+ }
+}
