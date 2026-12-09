@@ -1476,7 +1476,6 @@ body #sidebarTooltip{position:fixed;inset:auto;margin:0;padding:6px 11px;backgro
  #dashboardShell #sidebar #openSelfProfile{flex:1!important;width:0!important;min-width:0!important;margin:0!important;padding:4px!important;gap:8px!important}
  :root body #dashboardShell #sidebar #logout.eh-desktop-logout:not(.hidden){display:grid!important;place-items:center;width:32px!important;min-width:32px!important;height:34px!important;min-height:34px!important;padding:6px!important;margin:0!important;border:0!important;background:transparent!important;color:var(--muted)!important;clip-path:none!important;box-shadow:none!important;font-size:0!important;flex:none!important;cursor:pointer}
  #dashboardShell #sidebar #logout.eh-desktop-logout svg{width:20px;height:20px}#dashboardShell #sidebar #logout.eh-desktop-logout:hover{color:var(--hud-highlight)!important;background:var(--accent-bg)!important}
- #accountDropup .eh-mini-session{display:none!important}
  #dashboardShell.eh-sidebar-collapsed #sidebar .eh-account-area{flex-direction:column;gap:8px}#dashboardShell.eh-sidebar-collapsed #sidebar #openSelfProfile{width:100%!important;flex:none!important}
 }
 /* Consistent square search and centered account controls in the icon rail. */
@@ -2592,22 +2591,6 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
   box-shadow:inset 3px 0 var(--hud-highlight)!important;
   color:var(--ink)!important;
  }
- :root body #dashboardShell #pageContent .eh-settings-nav > .eh-settings-signout {
-  grid-column:1 / -1;
-  width:100%!important;
-  min-height:44px!important;
-  margin:6px 0 0!important;
-  padding:10px 12px!important;
-  border:1px solid var(--border)!important;
-  color:var(--ink)!important;
-  text-align:center!important;
-  background:transparent!important;
-  clip-path:none!important;
- }
- :root body #dashboardShell #pageContent .eh-settings-nav > .eh-settings-signout[hidden],
- :root body #dashboardShell #pageContent .eh-settings-nav > .eh-settings-signout.hidden {
-  display:none!important;
- }
 }
 @media (max-width:320px) {
  :root body #dashboardShell #pageContent .eh-settings-nav {
@@ -2620,4 +2603,24 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
   padding:8px 10px!important;
   font-size:12px!important;
  }
+}
+
+/* The shared mini-profile owns the session action on every viewport. */
+:root body #accountDropup .eh-mini-session {
+  display:block!important;
+}
+:root body #accountDropup .eh-mini-session #logout:not(.hidden) {
+  display:flex!important;
+  align-items:center;
+  justify-content:flex-start;
+  gap:10px;
+  min-height:44px;
+  width:100%;
+  margin:0!important;
+  padding:9px 6px!important;
+  text-align:left;
+  clip-path:none!important;
+}
+:root body #accountDropup .eh-mini-session #logout.hidden {
+  display:none!important;
 }
