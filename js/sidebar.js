@@ -24,8 +24,16 @@
  logout.replaceChildren(document.createTextNode('Sign out'));
  logout.classList.add('eh-btn','eh-settings-signout');
  document.querySelector('[data-panel="settings"] .eh-settings-nav')?.append(logout);
- settingsLink.classList.add('eh-footer-settings');
- (document.getElementById('sidebarVoiceActions')||accountArea).append(settingsLink);
+ // Keep Settings in the scrollable navigation on mobile, and in the footer on desktop.
+ const settingsGroup=groups[groups.length-1].nav;
+ function placeSettings(){
+  settingsLink.classList.toggle('eh-footer-settings',!mobile.matches);
+  const target=mobile.matches?settingsGroup:(document.getElementById('sidebarVoiceActions')||accountArea);
+  if(settingsLink.parentElement!==target)target.append(settingsLink);
+  syncGroups();
+ }
+ mobile.addEventListener('change',placeSettings);
+ placeSettings();
  requestAnimationFrame(fitNavigation);
  function showTip(target){if(mobile.matches||(!collapsed&&target!==toggle))return;const label=target===toggle?toggle.getAttribute('aria-label'):target===search?.querySelector('.hud-search-toggle')?'Search':target.id==='openSelfProfile'?'Your Profile':target.querySelector('span')?.textContent.trim()||target.getAttribute('aria-label');if(!label)return;hideTip();tip.textContent=label;tipTarget=target;target.setAttribute('aria-describedby',tip.id);tip.showPopover();const rect=target.getBoundingClientRect(),height=tip.getBoundingClientRect().height;tip.style.left=(sidebar.getBoundingClientRect().right+10)+'px';tip.style.top=Math.max(8,Math.min(innerHeight-height-8,rect.top+(rect.height-height)/2))+'px';}
  for(const target of [...sidebar.querySelectorAll('.nav-link'),toggle,search?.querySelector('.hud-search-toggle'),document.getElementById('openSelfProfile')].filter(Boolean)){if(target.matches('.nav-link')&&!target.getAttribute('aria-label'))target.setAttribute('aria-label',target.textContent.trim());target.addEventListener('mouseenter',()=>showTip(target));target.addEventListener('focus',()=>showTip(target));target.addEventListener('mouseleave',hideTip);target.addEventListener('blur',hideTip);target.addEventListener('click',hideTip);}

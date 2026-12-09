@@ -2526,3 +2526,31 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  padding:5px 8px!important;
  margin-block:4px!important;
 }
+
+/* Clerk owns the OTP input overlay. Do not paint a normal HUD input over its digit slots. */
+:root body #loginPage :is(#clerk-sign-in,#clerk-sign-up) input:is(.cl-otpCodeFieldInput,[autocomplete="one-time-code"]),
+:root body #loginPage :is(#clerk-sign-in,#clerk-sign-up) .cl-otpCodeField input {
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+  margin:0!important;
+  clip-path:none!important;
+  mask:none!important;
+  color:transparent!important;
+  caret-color:transparent!important;
+  min-height:0!important;
+}
+#loginPage :is(#clerk-sign-in,#clerk-sign-up) .cl-otpCodeField {
+  max-width:100%;
+  min-width:0;
+}
+#loginPage :is(#clerk-sign-in,#clerk-sign-up) .cl-otpCodeFieldDigit {
+  min-width:0;
+  box-sizing:border-box;
+}
+#loginPage :is(#clerk-sign-in,#clerk-sign-up) .cl-otpCodeFieldDigit[data-active="true"] {
+  border-color:var(--hud-highlight)!important;
+}
