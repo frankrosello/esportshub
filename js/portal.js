@@ -693,14 +693,22 @@ function weeklyAvailabilityInsights(players,entries){
  const best=days.flat().reduce((best,cell)=>!best?cell:better(best,cell),null);
  return {total,days,best:best?.count?best:null};
 }
+function renderAvailabilityCoverageChart(data){
+ const insight=weeklyAvailabilityInsights(data.players,[...data.schedules.values()]),days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ const root=schEl('section','eh-availability-coverage-chart'),heading=schEl('div','eh-row'),picker=document.createElement('select'),bars=schEl('div','eh-coverage-bars'),detail=schEl('p','eh-muted');
+ heading.append(schEl('h3','','Hourly Availability'),picker);picker.setAttribute('aria-label','Availability graph day');days.forEach((day,i)=>picker.append(new Option(day,String(i))));
+ picker.value=String(insight.best?.day??0);bars.setAttribute('role','group');bars.setAttribute('aria-label','Available players for full one-hour windows');detail.setAttribute('role','status');
+ function draw(){bars.replaceChildren();const day=Number(picker.value),cells=insight.days[day];for(let h=0;h<24;h++){const cell=cells[h],button=schEl('button','eh-coverage-hour'),bar=schEl('span','eh-coverage-bar'),label=days[day]+' '+availabilityTime(cell.start)+'–'+availabilityTime(cell.start+2)+' · '+cell.count+'/'+cell.total+' available';button.type='button';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed','false');bar.style.setProperty('--coverage-height',Math.round(100*cell.count/Math.max(1,cell.total))+'%');bar.classList.toggle('all-starters',cell.allStarters);button.append(bar);button.onclick=()=>{bars.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));detail.textContent=label;};bars.append(button);}detail.textContent='Select an hour to view the best full one-hour window.';}
+ picker.onchange=draw;root.append(heading,bars);const axis=schEl('div','eh-coverage-axis');for(const label of ['12 AM','6 AM','12 PM','6 PM','12 AM'])axis.append(schEl('span','',label));root.append(axis,detail);draw();return root;
+}
 function renderWeeklyAvailabilityInsights(data){
  const insight=weeklyAvailabilityInsights(data.players,[...data.schedules.values()]),days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],figure=schEl('figure','eh-week-insights'),header=schEl('div','eh-week-insights-heading');
- header.append(schEl('strong','',insight.total+' of '+insight.total+' Schedules Saved'),schEl('small','eh-muted','Best 1-Hour Windows · Eastern Time'));figure.append(header);
+ header.append(schEl('strong','',data.players.filter(p=>data.schedules.has(String(p.user_id||p.id))).length+' of '+insight.total+' Schedules Saved'),schEl('small','eh-muted','Best 1-Hour Windows · Eastern Time'));figure.append(header);
  const summary=schEl('p','eh-week-insights-best');summary.textContent=insight.best?days[insight.best.day]+' '+availabilityTime(insight.best.start)+'–'+availabilityTime(insight.best.start+2)+' · '+insight.best.count+'/'+insight.total+' Available':'No shared one-hour window yet.';figure.append(summary);
  const grid=schEl('div','eh-week-insights-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Best one-hour availability by weekday and hour');
  grid.append(schEl('span','',''));const axis=schEl('div','eh-week-insights-axis');for(const label of ['12 AM','6 AM','12 PM','6 PM','12 AM'])axis.append(schEl('span','',label));grid.append(axis);
  const detail=schEl('figcaption','eh-muted','Select a time to see squad coverage. Each cell is the best one-hour start within that hour.');
- for(const [index,cells]of insight.days.entries()){grid.append(schEl('span','eh-week-insights-day',days[index]));const row=schEl('div','eh-week-insights-hours');for(const cell of cells){const button=schEl('button','eh-week-insights-cell');button.type='button';button.dataset.coverage=cell.count?'some':'none';button.classList.toggle('all-starters',cell.allStarters);button.style.setProperty('--eh-overlap',Math.round(cell.count/Math.max(1,cell.total)*75+15)+'%');const label=days[index]+' '+availabilityTime(cell.start)+'–'+availabilityTime(cell.start+2)+' Eastern: '+cell.count+' of '+cell.total+' players, '+cell.starters+' of '+cell.starterTotal+' starters available';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed','false');button.tabIndex=cell.day===0&&cell.start<2?0:-1;button.onclick=()=>{grid.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b===button));b.tabIndex=b===button?0:-1;});detail.textContent=label;};row.append(button);}grid.append(row);}grid.addEventListener('keydown',event=>{const offsets={ArrowLeft:-1,ArrowRight:1,ArrowUp:-24,ArrowDown:24};if(!(event.key in offsets)&&!['Home','End'].includes(event.key))return;const cells=[...grid.querySelectorAll('button')],at=cells.indexOf(event.target);if(at<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?cells.length-1:Math.max(0,Math.min(cells.length-1,at+offsets[event.key]));cells[at].tabIndex=-1;cells[next].tabIndex=0;cells[next].focus({preventScroll:true});cells[next].click();});figure.append(grid,detail);const legend=schEl('div','eh-week-insights-legend');legend.append(schEl('span','','Dark = none'),schEl('span','','Blue = squad overlap'),schEl('span','','Green = all starters'));figure.append(legend);return figure;
+ for(const [index,cells]of insight.days.entries()){grid.append(schEl('span','eh-week-insights-day',days[index]));const row=schEl('div','eh-week-insights-hours');for(const cell of cells){const button=schEl('button','eh-week-insights-cell');button.type='button';button.dataset.coverage=cell.count?'some':'none';button.classList.toggle('all-starters',cell.allStarters);button.style.setProperty('--eh-overlap',Math.round(cell.count/Math.max(1,cell.total)*75+15)+'%');const label=days[index]+' '+availabilityTime(cell.start)+'–'+availabilityTime(cell.start+2)+' Eastern: '+cell.count+' of '+cell.total+' players, '+cell.starters+' of '+cell.starterTotal+' starters available';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed','false');button.tabIndex=cell.day===0&&cell.start<2?0:-1;button.onclick=()=>{grid.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b===button));b.tabIndex=b===button?0:-1;});detail.textContent=label;};row.append(button);}grid.append(row);}grid.addEventListener('keydown',event=>{const offsets={ArrowLeft:-1,ArrowRight:1,ArrowUp:-24,ArrowDown:24};if(!(event.key in offsets)&&!['Home','End'].includes(event.key))return;const cells=[...grid.querySelectorAll('button')],at=cells.indexOf(event.target);if(at<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?cells.length-1:Math.max(0,Math.min(cells.length-1,at+offsets[event.key]));cells[at].tabIndex=-1;cells[next].tabIndex=0;cells[next].focus({preventScroll:true});cells[next].click();});figure.append(grid,detail);const legend=schEl('div','eh-week-insights-legend');legend.append(schEl('span','','Dark = none'),schEl('span','','Blue = squad overlap'),schEl('span','','Green = all starters'));figure.append(legend,renderAvailabilityCoverageChart(data));return figure;
 }
 
 function dashboardData(now=new Date()){
@@ -759,6 +767,41 @@ function renderDashboard(){
  renderRoleDashboard(d);applyRoleDashboard(d);styleDashboardSections();void loadSeasonDashboard();
 }
 
+async function addRosterFaceitActions(target){
+ if(!s.team||guestTeam(s.team)||!s.me)return;
+ const scope=profileScope(),teamId=s.team.id,rows=[...target.querySelectorAll('[data-roster-user]')];
+ const valid=row=>row.isConnected&&s.team?.id===teamId&&scope===profileScope()&&!!s.me;
+ let next=0;
+ await Promise.all(Array.from({length:Math.min(4,rows.length)},async()=>{
+  while(next<rows.length){
+   const row=rows[next++],uid=row.dataset.rosterUser;
+   if(!uid||!valid(row))continue;
+   try{
+    const profile=cachedProfile(uid)||await api('/profile/'+encodeURIComponent(uid));
+    if(!valid(row)||!profile?.faceit_account?.nickname)continue;
+    const actions=row.querySelector('.eh-roster-actions');
+    if(!actions||actions.querySelector('.eh-roster-faceit'))continue;
+    const button=schEl('button','eh-btn tiny eh-roster-faceit','FACEIT Info');
+    button.type='button';button.setAttribute('aria-label','View FACEIT info for '+(profile.faceit_account.nickname));
+    button.onclick=async()=>{
+     if(!valid(row))return;
+     button.disabled=true;
+     try{
+      const latest=await api('/profile/'+encodeURIComponent(uid));
+      if(!valid(row))return;
+      if(!latest.faceit_account?.nickname){button.remove();notify('FACEIT account is no longer linked.');return;}
+      const dialog=schEl('dialog','eh-dialog eh-panel eh-coordination eh-roster-faceit-dialog'),head=schEl('div','eh-row'),close=schEl('button','eh-btn tiny','Close');
+      dialog.setAttribute('aria-label','FACEIT player information');close.type='button';close.onclick=()=>dialog.close();
+      head.append(schEl('h2','','FACEIT Player Info'),close);
+      dialog.append(head,faceitAccountDetails(latest.faceit_account),schEl('p','eh-muted',latest.faceit_account.manager_confirmed?'Manager-confirmed team association · self-declared account':'Self-declared FACEIT account'));
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+     }catch(error){if(valid(row))notify('Could not load FACEIT information: '+error.message,true);}finally{button.disabled=false;}
+    };
+    actions.append(button);
+   }catch{/* Profile access and missing accounts never expose a FACEIT action. */}
+  }
+ }));
+}
 function renderRoster(){
  const target=$('members');if(!target)return;
  const oldSearch=target.querySelector('input[type=search]'),restoreSearch=oldSearch&&document.activeElement===oldSearch,selection=restoreSearch?[oldSearch.selectionStart,oldSearch.selectionEnd]:null;
@@ -768,7 +811,7 @@ function renderRoster(){
  const subs=others.filter(m=>['sub','substitute'].includes(String(m.roster_status||m.lineup_status||m.position||'').toLowerCase()));
  const starters=others.filter(m=>!subs.includes(m));
  const group=(title,items)=>`<section class="eh-roster-group"><h3>${title} <span class="eh-muted">(${items.length})</span></h3>`+(items.map(m=>`<div class="eh-roster-member" data-roster-user="${escapeHtml(m.user_id||m.id)}"><div class="eh-roster-identity">${rosterAvatar(m)}<div><div class="eh-member-name"><strong>${escapeHtml(m.username?'@'+m.username:guestTeam(s.team)?'Username not set':m.display_name||m.name||'Username not set')}</strong>${m.username&&(!guestTeam(s.team)||m.public_real_name)&&(m.display_name||m.name)&&m.display_name!==m.username?`<span class="eh-inline-username">${escapeHtml(m.display_name||m.name)}</span>`:''}</div><div class="eh-muted">${escapeHtml(roleLabel(m.role||'player'))} · <span class="eh-live-presence" data-presence="${escapeHtml(m.presence||'offline')}">${escapeHtml(presenceLabel(m.presence||'offline'))}</span></div></div></div><div class="eh-roster-actions"><span class="eh-roster-role-tag ${m.role==='player'?(subs.includes(m)?'is-sub':'is-starter'):'is-staff'}">${escapeHtml(m.role==='player'?(subs.includes(m)?'Sub':'Starter'):roleLabel(m.role||'player'))}</span>${can&&m.role==='player'?`<select class="hud-lineup-source" aria-label="Lineup status for ${escapeHtml(m.display_name)}" data-lineup-user="${escapeHtml(m.user_id||m.id)}"><option value="starter" ${!subs.includes(m)?'selected':''}>Starter</option><option value="sub" ${subs.includes(m)?'selected':''}>Substitute</option></select><button class="eh-btn tiny eh-lineup-toggle" type="button" data-lineup-toggle aria-label="${subs.includes(m)?'Start':'Bench'} ${escapeHtml(m.username||m.display_name||m.name||'player')}">${subs.includes(m)?'Start':'Bench'}</button>`:''}${profileButton(m)}</div></div>`).join('')||'<p class="eh-muted">No members assigned yet.</p>')+'</section>';
- target.innerHTML=group('Captain',captains)+(members.some(m=>m.role==='coach')?group('Coaches',members.filter(m=>m.role==='coach')):'')+(members.some(m=>['team_manager','game_manager'].includes(m.role))?group('Team Staff',members.filter(m=>['team_manager','game_manager'].includes(m.role))):'')+group('Players · Starters',starters)+group('Substitutes',subs);loadRosterAvatars(target);if(s.team){const team=s.team,history=schEl('button','eh-btn tiny','Attendance History');history.type='button';history.onclick=()=>openAttendanceHistory(team);const toolbar=schEl('div','eh-roster-toolbar'),search=document.createElement('input');search.type='search';search.placeholder='Find a player or staff member';search.setAttribute('aria-label','Search team roster');search.value=s.rosterQuery||'';toolbar.append(search);if(!guestTeam(team))toolbar.append(history);target.prepend(toolbar);
+ target.innerHTML=group('Captain',captains)+(members.some(m=>m.role==='coach')?group('Coaches',members.filter(m=>m.role==='coach')):'')+(members.some(m=>['team_manager','game_manager'].includes(m.role))?group('Team Staff',members.filter(m=>['team_manager','game_manager'].includes(m.role))):'')+group('Players · Starters',starters)+group('Substitutes',subs);loadRosterAvatars(target);void addRosterFaceitActions(target);if(s.team){const team=s.team,history=schEl('button','eh-btn tiny','Attendance History');history.type='button';history.onclick=()=>openAttendanceHistory(team);const toolbar=schEl('div','eh-roster-toolbar'),search=document.createElement('input');search.type='search';search.placeholder='Find a player or staff member';search.setAttribute('aria-label','Search team roster');search.value=s.rosterQuery||'';toolbar.append(search);if(!guestTeam(team))toolbar.append(history);target.prepend(toolbar);
  const apply=()=>{s.rosterQuery=search.value;const query=search.value.trim().toLowerCase();let visible=0;target.querySelectorAll('.eh-roster-group').forEach(group=>{let matches=0;group.querySelectorAll('.eh-roster-member').forEach(row=>{const show=!query||row.querySelector('.eh-roster-identity').textContent.toLowerCase().includes(query);row.hidden=!show;if(show)matches++;});group.hidden=!!query&&!matches;visible+=matches;});empty.hidden=!query||visible>0;};
  const empty=schEl('p','eh-card-empty','No roster members match your search.');empty.hidden=true;target.append(empty);search.oninput=apply;apply();if(restoreSearch){search.focus({preventScroll:true});if(selection[0]!==null)search.setSelectionRange(...selection);}
  if($('teamRosterSummary')){const players=[...new Set(members.filter(m=>['player','captain'].includes(m.role)).map(m=>m.user_id||m.id))],online=[...new Set(members.filter(m=>m.presence==='online').map(m=>m.user_id||m.id))];$('teamRosterSummary').replaceChildren();for(const [value,label] of [[players.length,'Players'],[subs.length,'Substitutes'],[online.length,'Online']]){const metric=schEl('div','');metric.append(schEl('strong','',String(value)),schEl('small','',label));$('teamRosterSummary').append(metric);}}
@@ -789,7 +832,7 @@ function renderTeamAvailability(){
  const entries=s.teamAvailability||[],memberNames=new Map((s.teamMembers||[]).map(m=>[String(m.user_id||m.id),m.display_name||m.name]));
  const list=$('availabilityMembers');if(!list)return;
  list.innerHTML=`<p class="eh-muted">${entries.length} saved teammate schedules. Darker blue slots indicate more players available; green means all starters are available.</p>`+entries.map(entry=>`<div class="eh-availability-person"><strong>${escapeHtml(memberNames.get(String(entry.user_id))||entry.display_name||'Team member')}</strong><span>${(Array.isArray(entry.slots)?entry.slots.length:0)/2} hours / week</span></div>`).join('');
- const players=[...new Map((s.teamMembers||[]).filter(m=>['player','captain'].includes(m.role)).map(m=>[m.user_id||m.id,m])).values()],submitted=players.filter(m=>entries.some(e=>e.user_id===(m.user_id||m.id))).length;
+ const players=[...new Map((s.teamMembers||[]).filter(m=>['player','captain'].includes(m.role)).map(m=>[m.user_id||m.id,m])).values()],submitted=players.filter(m=>entries.some(e=>String(e.user_id)===String(m.user_id||m.id))).length;
  $('availabilitySummary').replaceChildren();for(const [value,label]of [[submitted+' / '+players.length,'Schedules submitted'],[Math.max(0,players.length-submitted),'Not submitted'],[s.avEditing?s.slots.size/2:(entries.find(e=>e.user_id===s.me?.user.id)?.slots?.length||0)/2,'Your weekly hours']]){const metric=schEl('div','');metric.append(schEl('strong','',String(value)),schEl('small','',label));$('availabilitySummary').append(metric);}
  $('cancelAvailability').classList.toggle('hidden',!s.avEditing);document.querySelector('[data-panel="availability"]').classList.toggle('eh-availability-editing',!!s.avEditing);$('weekGrid').classList.toggle('eh-editing',!!s.avEditing);
  $('availabilityHeading').textContent=s.avEditing?'Editing My Shared Availability':'Team Availability';
@@ -798,6 +841,7 @@ function renderTeamAvailability(){
  $('availabilityHint').textContent=s.avEditing?'Drag from one cell to another to fill a rectangular range. Start on a selected cell to clear a range. Shift-click or Shift+Arrow extends the selection. On mobile, touch and drag a rectangle. Save once for all teams.':'Your weekly schedule is shared across your teams. This view shows schedules for the selected team.';
  const count=new Map();entries.forEach(a=>(a.slots||[]).forEach(k=>count.set(Number(k),(count.get(Number(k))||0)+1)));
  $('weekGrid').querySelectorAll('button[data-slot]').forEach(b=>{const n=count.get(Number(b.dataset.slot))||0;b.disabled=false;b.setAttribute('aria-readonly',String(!s.avEditing));const detail=availabilityCoverage(s.teamMembers||[],entries,Number(b.dataset.slot));b.classList.toggle('eh-heat',!s.avEditing&&detail.available>0);b.dataset.coverage=detail.allStarters?'full':detail.level?'level'+detail.level:'none';b.style.setProperty('--heat',String(.16+.72*detail.ratio));b.removeAttribute('title');b.setAttribute('aria-label',availabilitySlotDetails(Number(b.dataset.slot)));});
+ const host=document.querySelector('.hud-availability-players');if(host){host.querySelector('.eh-availability-coverage-chart')?.remove();if(players.length&&!s.avEditing){const schedules=new Map(entries.map(e=>[String(e.user_id),e]));host.append(renderAvailabilityCoverageChart({players,schedules}));}}
  updateGrid();
 }
 $('editAvailability').addEventListener('click',()=>{storeAvailabilityDraft();s.avEditing=!s.avEditing;if(s.avEditing)storeAvailabilityDraft();renderTeamAvailability();});
