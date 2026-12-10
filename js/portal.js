@@ -1204,7 +1204,9 @@ function appendEventResult(card,event){
  if(!['match','scrim'].includes(event.type))return;
  const row=schEl('div','eh-event-result');
  const status=event.result_status||'scheduled';
- row.append(schEl('span','eh-result-status',event.result_source==='necc_verifying'?'Awaiting NECC Verification':({scheduled:'Scheduled',in_progress:'In Progress',final:'Final',cancelled:'Cancelled',postponed:'Postponed'})[status]||status));
+ const badge=schEl('span','sch-type eh-result-status',event.result_source==='necc_verifying'?'Awaiting NECC Verification':({scheduled:'Scheduled',in_progress:'In Progress',final:'Final',cancelled:'Cancelled',postponed:'Postponed'})[status]||status);
+ badge.dataset.resultStatus=event.result_source==='necc_verifying'?'verifying':status;
+ row.append(badge);
  if(event.team_score!=null&&event.opponent_score!=null){
   const label=status==='final'?(event.team_score>event.opponent_score?'Win':event.team_score<event.opponent_score?'Loss':'Draw'):'Current Score';
   row.append(schEl('strong','',`${label}: ${event.team_score} – ${event.opponent_score}`));
