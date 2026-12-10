@@ -1043,8 +1043,8 @@ function renderFaceitRoundTable(board,teamFilter='all',expanded=false){
 function openFaceitPlayerStats(event,team){
  if(!team||!/^faceit-[a-f0-9]{64}$/.test(event.id))return;
  const dialog=schEl('dialog','eh-dialog eh-panel eh-editor eh-faceit-scoreboard'),head=schEl('header','eh-row'),close=decorateIconAction(schEl('button',''),'Close','close'),content=schEl('div','eh-faceit-scoreboard-content'),status=schEl('p','eh-muted');
- close.type='button';close.onclick=()=>dialog.close();head.append(schEl('h2','','FACEIT Match Scoreboard'),close);
- dialog.append(head,schEl('p','eh-muted',(event.opponent?'vs '+event.opponent:'FACEIT match')+' · '+fmt(event.starts_at)),content,status);status.setAttribute('role','status');dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
+ close.type='button';close.onclick=()=>dialog.close();const title=schEl('div','eh-faceit-scoreboard-heading');title.append(schEl('span','eh-kicker','FACEIT / MATCH REPORT'),schEl('h2','','Match Scoreboard'));head.append(title,close);dialog.setAttribute('aria-label','FACEIT Match Scoreboard');
+ dialog.append(head,schEl('p','eh-muted eh-faceit-match-meta',(event.opponent?'vs '+event.opponent:'FACEIT match')+' · '+fmt(event.starts_at)),content,status);status.setAttribute('role','status');dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
  const path='/teams/'+encodeURIComponent(team.id)+'/faceit/matches/'+encodeURIComponent(event.id)+'/stats',scope=profileScope();let busy=false,selectedRound=0,teamFilter=window.matchMedia('(max-width: 700px)').matches?'own':'all',expanded=false;
  const current=()=>dialog.open&&scope===profileScope();
  function draw(d){
@@ -1055,7 +1055,7 @@ function openFaceitPlayerStats(event,team){
   const series=d.series_score||{team_score:event.team_score,opponent_score:event.opponent_score};
   const seriesScore=series.team_score!=null&&series.opponent_score!=null?series.team_score+' – '+series.opponent_score:'Score unavailable';
   const summary=schEl('section','eh-panel eh-faceit-series-summary');
-  const ownTeam=schEl('div','eh-faceit-series-team is-own'),opposingTeam=schEl('div','eh-faceit-series-team is-opponent'),seriesCenter=schEl('div','eh-faceit-series-center');ownTeam.append(schEl('small','eh-muted','Your Team'),schEl('strong','',team.name));opposingTeam.append(schEl('small','eh-muted','Opponent'),schEl('strong','',event.opponent||'Opponent'));seriesCenter.append(schEl('small','eh-muted','Series Score'),schEl('strong','eh-faceit-series-score',seriesScore));summary.append(ownTeam,seriesCenter,opposingTeam);
+  const ownTeam=schEl('div','eh-faceit-series-team is-own'),opposingTeam=schEl('div','eh-faceit-series-team is-opponent'),seriesCenter=schEl('div','eh-faceit-series-center');ownTeam.append(schEl('small','eh-muted','Your Team'),schEl('strong','',team.name));opposingTeam.append(schEl('small','eh-muted','Opponent'),schEl('strong','',event.opponent||'Opponent'));seriesCenter.append(schEl('small','eh-muted','Series Score'),schEl('strong','eh-faceit-series-score',seriesScore));if(series.team_score!=null&&series.opponent_score!=null&&event.result_status==='final'){const outcome=series.team_score>series.opponent_score?'W':series.team_score<series.opponent_score?'L':'D',tag=schEl('span','eh-faceit-series-outcome',outcome==='W'?'Victory':outcome==='L'?'Defeat':'Draw');tag.dataset.outcome=outcome;seriesCenter.append(tag);}summary.append(ownTeam,seriesCenter,opposingTeam);
   content.append(summary);if(toolbar.childElementCount){const tools=document.createElement('details');tools.className='eh-faceit-scoreboard-tools';tools.append(schEl('summary','','Match Actions'),toolbar);content.append(tools);}
   const boards=Array.isArray(d.scoreboards)?d.scoreboards:[];
   const maps=Array.isArray(d.map_results)?d.map_results:[];
@@ -1065,15 +1065,15 @@ function openFaceitPlayerStats(event,team){
   for(const map of maps){
    const scored=map.team_score!=null&&map.opponent_score!=null,win=scored?map.team_score>map.opponent_score?'W':map.team_score<map.opponent_score?'L':'D':'';
    const tile=schEl('button','eh-faceit-map-tile', '');tile.type='button';
-   tile.append(schEl('strong','',faceitReadable(map.map,'Map '+map.number)),schEl('span','eh-faceit-map-score',scored?map.team_score+' – '+map.opponent_score:'—'));
+   tile.append(schEl('small','eh-faceit-map-number','MAP '+map.number),schEl('strong','',faceitReadable(map.map,'Map '+map.number)),schEl('span','eh-faceit-map-score',scored?map.team_score+' – '+map.opponent_score:'—'));
    if(win){tile.dataset.outcome=win;tile.append(schEl('span','eh-faceit-map-outcome',win));}
    const found=boards.findIndex(b=>Number(b.map_number)===Number(map.number));
    if(found>=0)tile.onclick=()=>{selectedRound=found;renderRound();};else{tile.disabled=true;tile.title='No published player statistics for this map';}
    tile.dataset.map=String(map.number);mapStrip.append(tile);
   }
-  if(maps.length)content.append(mapStrip);
+  if(maps.length){const section=schEl('section','eh-faceit-map-section');section.append(schEl('h3','','Map Results'),mapStrip);content.append(section);}
   const roundBox=schEl('section','eh-faceit-round-panel'),selector=schEl('div','eh-row eh-faceit-round-controls'),detail=schEl('div','');
-  content.append(roundBox);roundBox.append(selector,detail);
+  content.append(roundBox);roundBox.append(schEl('h3','eh-faceit-stats-heading','Player Statistics'),selector,detail);
   const select=document.createElement('select');select.setAttribute('aria-label','Select published round');
   const roundLabel=b=>{const n=b.map_number||b.round||b.index,label=faceitReadable(b.map,'Map '+n);return (label==='Map '+n?label:'Map '+n+' · '+label)+' · Round entry '+b.index;};
   for(const [i,b] of boards.entries())select.append(new Option(roundLabel(b),String(i)));
