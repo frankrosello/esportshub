@@ -3285,3 +3285,30 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid button.cell{min-height:22px!important;height:22px!important}
  :root body #dashboardShell #pageContent .eh-availability-workspace .hud-availability-players{padding:10px!important}
 }
+
+/* Availability: full-width coverage and a lightweight, evenly spaced heatmap. */
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .hud-availability-players{align-items:stretch!important;box-sizing:border-box;width:100%;max-width:none!important}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .hud-availability-players>:is(h2,.eh-availability-coverage-chart,.eh-availability-roster){align-self:stretch!important;width:100%!important;max-width:none!important;box-sizing:border-box}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-availability-coverage-chart{display:block!important}
+:root body #dashboardShell #pageContent :is(.hud-availability-players,#hudDashboardAvailability) .eh-availability-coverage-chart>:is(.eh-row,.eh-coverage-bars,.eh-coverage-axis,p){width:100%!important;max-width:none!important;box-sizing:border-box}
+:root body #dashboardShell #pageContent :is(.hud-availability-players,#hudDashboardAvailability) .eh-availability-coverage-chart>.eh-row{flex-wrap:wrap;justify-content:space-between!important}
+:root body #dashboardShell #pageContent :is(.hud-availability-players,#hudDashboardAvailability) .eh-coverage-bars{height:clamp(100px,18vw,156px);gap:3px;background:repeating-linear-gradient(to top,var(--bg) 0,var(--bg) calc(25% - 1px),var(--border) calc(25% - 1px),var(--border) 25%);padding:4px 0 0}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-wrap{width:100%;box-sizing:border-box;border:0!important;padding:0!important;background:transparent!important;margin-top:10px!important}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid{width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box;grid-template-columns:clamp(45px,12%,76px) repeat(7,minmax(0,1fr))!important;gap:3px!important;background:transparent!important;border:0!important;padding:0!important;align-items:stretch}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>.cell{box-sizing:border-box;min-width:0!important;width:auto!important;min-height:0!important;max-width:none!important;border:0!important;box-shadow:none!important;margin:0!important}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>.head{display:flex;align-items:center;justify-content:center;height:28px!important;background:transparent!important;color:var(--ink);font-size:11px!important;font-weight:700;padding:0!important;border-bottom:1px solid var(--border)!important}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>.time{display:flex;align-items:center;justify-content:flex-end;height:auto!important;background:transparent!important;color:var(--muted);font-size:10px!important;font-variant-numeric:tabular-nums;padding:0 5px 0 0!important;white-space:nowrap}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>button.cell{height:clamp(23px,3.7vw,32px)!important;min-height:0!important;border:0!important;box-shadow:none!important;border-radius:2px!important;padding:0!important}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>button.cell:focus-visible{outline:2px solid var(--hud-highlight)!important;outline-offset:-2px!important}
+:root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>button.eh-range-cell{box-shadow:inset 0 0 0 1px var(--hud-highlight)!important}
+@media(max-width:480px){
+ :root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid{grid-template-columns:49px repeat(7,minmax(0,1fr))!important;gap:2px!important}
+ :root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>.head{font-size:10px!important}
+ :root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>.time{font-size:9px!important;padding-right:3px!important}
+}
+@media(max-width:320px){
+ :root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid{grid-template-columns:39px repeat(7,minmax(0,1fr))!important;gap:1px!important}
+ :root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>.head{font-size:8px!important}
+ :root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>.time{font-size:8px!important}
+ :root body #dashboardShell #pageContent :is(.hud-availability-players,#hudDashboardAvailability) .eh-coverage-bars{gap:1px}
+}
