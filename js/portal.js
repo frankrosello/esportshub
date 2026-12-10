@@ -793,7 +793,7 @@ async function addRosterFaceitActions(target){
       const dialog=schEl('dialog','eh-dialog eh-panel eh-coordination eh-roster-faceit-dialog'),head=schEl('div','eh-row'),close=schEl('button','eh-btn tiny','Close');
       dialog.setAttribute('aria-label','FACEIT player information');close.type='button';close.onclick=()=>dialog.close();
       head.append(schEl('h2','','FACEIT Player Info'),close);
-      dialog.append(head,faceitAccountDetails(latest.faceit_account),schEl('p','eh-muted',latest.faceit_account.manager_confirmed?'Manager-confirmed team association · self-declared account':'Self-declared FACEIT account'));
+      dialog.append(head,renderRosterFaceitProfile(latest.faceit_account,uid,()=>dialog.open&&valid(row)));
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
      }catch(error){if(valid(row))notify('Could not load FACEIT information: '+error.message,true);}finally{button.disabled=false;}
     };
@@ -1086,6 +1086,38 @@ function faceitAccountDetails(account,{showIdentity=true}={}){
  if(!badges.childElementCount)badges.append(schEl('small','eh-muted','FACEIT has not published game levels for this account.'));
  root.append(badges);
  if(account.checked_at)root.append(schEl('small','eh-muted','Updated '+fmt(account.checked_at)));
+ return root;
+}
+function renderRosterFaceitProfile(account,uid,isCurrent){
+ const root=schEl('div','eh-faceit-player-profile'),hero=schEl('div','eh-faceit-player-hero'),identity=schEl('div','eh-faceit-player-identity'),avatar=schEl('span','eh-faceit-player-avatar',String(account.nickname||'F').slice(0,2).toUpperCase());
+ avatar.setAttribute('aria-hidden','true');
+ identity.append(schEl('span','eh-kicker','LINKED FACEIT ACCOUNT'),schEl('h3','',faceitReadable(account.nickname,'FACEIT player')),schEl('small','eh-muted',account.manager_confirmed?'Manager-confirmed team association':'Self-declared account'));
+ const link=schEl('a','eh-btn tiny eh-faceit-public-link','Open FACEIT ↗');link.href='https://www.faceit.com/en/players/'+encodeURIComponent(account.nickname);link.target='_blank';link.rel='noopener noreferrer';
+ hero.append(avatar,identity,link);root.append(hero);
+ const summary=schEl('section','eh-faceit-player-summary'),title=schEl('h3','','Competitive profile'),games=schEl('div','eh-faceit-player-games');summary.append(title,games);
+ const cards=[];
+ for(const game of Array.isArray(account.games)?account.games:[]){
+  const card=schEl('article','eh-faceit-player-game'),metrics=schEl('div','eh-faceit-player-metrics');
+  const metric=(label,value)=>{const tile=schEl('div','eh-faceit-player-metric'),number=schEl('strong','',value);tile.append(schEl('small','eh-muted',label),number);metrics.append(tile);return number;};
+  card.append(schEl('h4','',faceitGameName(game.game)),metrics);
+  metric('Skill level',game.level==null?'—':String(game.level));metric('Elo',game.elo==null?'—':String(game.elo));
+  const count=metric('Matches played','…');cards.push({game:game.game,count});games.append(card);
+ }
+ if(!cards.length)games.append(schEl('p','eh-muted','No synced FACEIT game levels are available.'));
+ root.append(summary);
+ const history=schEl('section','eh-faceit-player-history'),header=schEl('div','eh-faceit-player-history-header'),total=schEl('strong','','…'),label=schEl('div');label.append(schEl('h3','','Recorded matches played'),schEl('small','eh-muted','FACEIT appearances in EsportsHub'));header.append(label,total);
+ const breakdown=schEl('div','eh-faceit-player-history-list');breakdown.setAttribute('role','status');breakdown.textContent='Loading recorded match counts…';history.append(header,breakdown);root.append(history);
+ const foot=schEl('div','eh-faceit-player-foot');if(account.checked_at)foot.append(schEl('small','eh-muted','Profile updated '+fmt(account.checked_at)));foot.append(schEl('small','eh-muted','Account ownership is not independently verified. Counts cover recorded attendance or confirmed linked FACEIT appearances, not lifetime FACEIT statistics.'));root.append(foot);
+ const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^ow2$|^overwatch2?$|^overwatchii$/,'overwatch2').replace(/^cs2$|^counterstrike2$/,'counterstrike2');
+ void overviewRead('/profile/'+encodeURIComponent(uid)+'/stats').then(data=>{
+  if(!isCurrent())return;
+  if(!Array.isArray(data?.games))throw Error('Match counts unavailable');
+  const counts=new Map();for(const entry of data.games){if(entry.provider!=='FACEIT'||entry.played==null||entry.played==='')continue;const n=Number(entry.played);if(!Number.isSafeInteger(n)||n<0)continue;const name=String(entry.game_name||'Game'),key=normalize(name),old=counts.get(key);counts.set(key,{name,played:(old?.played||0)+n});}
+  total.textContent=String([...counts.values()].reduce((sum,g)=>sum+g.played,0));breakdown.replaceChildren();
+  for(const g of counts.values()){const line=schEl('div','eh-faceit-player-history-row');line.append(schEl('span','',g.name),schEl('strong','',String(g.played)));breakdown.append(line);}
+  if(!counts.size)breakdown.append(schEl('p','eh-muted','No recorded FACEIT matches.'));
+  for(const card of cards){const key=normalize(faceitGameName(card.game));card.count.textContent=String(counts.get(key)?.played||0);}
+ }).catch(()=>{if(!isCurrent())return;total.textContent='—';breakdown.textContent='Recorded match statistics are unavailable.';for(const card of cards)card.count.textContent='—';});
  return root;
 }
 function renderPersonalFaceitSettings(root){
