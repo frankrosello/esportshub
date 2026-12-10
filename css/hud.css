@@ -2761,3 +2761,29 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 @media(max-width:1100px){:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-layout{grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:480px){:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member{padding:9px!important}:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:320px){:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Shared communication surfaces. Do not change desktop window or mobile viewport geometry. */
+:root body #dashboardShell :is(.im-layout,.im-buddies,.im-thread,.im-transcript,.im-composer,.im-thread-heading,.im-history-search,.im-buddies-heading){color:var(--ink);border-color:var(--border)!important}
+:root body #dashboardShell :is(.im-buddies,.im-thread-heading,.im-buddies-heading,.im-composer,.im-history-search){background:var(--surface)!important}
+:root body #dashboardShell .im-transcript{background:var(--bg)!important;min-width:0}
+:root body #dashboardShell .im-layout button.im-contact{border-color:var(--border)!important;color:var(--ink);border-radius:0!important}
+:root body #dashboardShell .im-layout button.im-contact:is(:hover,[aria-current=true],[aria-selected=true],.active){background:var(--accent-bg)!important}
+:root body #dashboardShell :is(.im-layout,.eh-voice-dock,.eh-voice-sidebar) button.im-icon{border-radius:0!important;clip-path:none!important;color:var(--ink);background:var(--surface-alt);border:1px solid var(--border)}
+:root body #dashboardShell :is(.im-layout,.eh-voice-dock,.eh-voice-sidebar) button.im-icon:hover:not(:disabled){border-color:var(--hud-highlight);color:var(--hud-highlight);background:var(--accent-bg)}
+:root body #dashboardShell :is(.im-layout,.eh-voice-dock,.eh-voice-sidebar) button.im-icon:focus-visible{outline:2px solid var(--hud-highlight)!important;outline-offset:-2px}
+:root body #dashboardShell .im-layout .im-composer textarea.eh-chat-input{background:var(--surface-alt)!important;color:var(--ink)!important;border:1px solid var(--border)!important;border-radius:0!important}
+:root body #dashboardShell .im-layout .im-message-content{overflow-wrap:anywhere;min-width:0}
+:root body #dashboardShell .im-layout .im-message-gif{object-fit:contain}
+:root body #dashboardShell .im-layout .im-thread-heading .im-peer{min-width:0}
+:root body #dashboardShell .im-layout .im-thread-heading .im-peer>div{min-width:0}
+:root body #dashboardShell .im-layout .im-thread-heading .im-peer :is(strong,p){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:360px){
+ :root body #dashboardShell #pageContent .im-thread-heading{gap:3px!important;padding-inline:4px!important}
+ :root body #dashboardShell #pageContent .im-thread-actions{gap:2px!important;flex-shrink:0}
+ :root body #dashboardShell #pageContent .im-thread-actions button.im-icon:not([hidden]){width:28px!important;min-width:28px!important;height:30px!important;min-height:30px!important;padding:3px!important}
+ :root body #dashboardShell #pageContent .im-thread-actions button.im-icon[hidden]{display:none!important}
+ :root body #dashboardShell #pageContent .im-thread-heading .im-peer .im-avatar{width:24px!important;height:24px!important;flex:0 0 24px}
+ :root body #dashboardShell #pageContent .im-transcript{min-width:0;overflow-x:hidden!important}
+ :root body #dashboardShell #pageContent .im-composer .eh-chat-compose-row{min-width:0;max-width:100%}
+ :root body #dashboardShell #pageContent .im-composer .eh-chat-input{min-width:0!important}
+}
