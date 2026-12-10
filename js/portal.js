@@ -666,11 +666,11 @@ function schCalendar(box,evs){
     cell.onclick=()=>{s.calSel=k;const di=document.querySelector('#eventForm [name=date]');if(di)di.value=k;renderSchedule();};
     grid.append(cell);
   }
-  box.append(head,grid);
+  const month=schEl('section','sch-calendar-month');month.append(head,grid);box.append(month);
   const [sy,sm,sd]=s.calSel.split('-').map(Number),view=schEl('div','sch-dayview');
   view.append(schEl('h3','sch-day',new Date(sy,sm-1,sd).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})));
   const todays=(byDay[s.calSel]||[]).slice().sort((a,b)=>a.d-b.d);view.append(schEl('p','sch-day-count eh-muted',todays.length+' scheduled event'+(todays.length===1?'':'s')));
-  if(todays.length)todays.forEach(e=>view.append(schCard(e)));else view.append(schEl('p','eh-muted','No events this day.'));
+  if(todays.length){const cards=schEl('div','sch-calendar-event-list');todays.forEach(e=>cards.append(schCard(e,true)));view.append(cards);}else view.append(schEl('p','eh-muted','No events this day.'));
   box.append(view);
 }
 function academicSeasonKey(value){const d=value instanceof Date?value:new Date(value);return Number.isFinite(d.getTime())?d.getUTCFullYear()+(d.getUTCMonth()<7?'-spring':'-fall'):'';}
