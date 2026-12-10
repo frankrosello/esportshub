@@ -3070,3 +3070,78 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 .eh-roster-faceit-dialog .eh-faceit-player-foot small{display:block;font-size:11px;line-height:1.4}
 @media(max-width:600px){:root body dialog.eh-roster-faceit-dialog{padding:12px!important}.eh-roster-faceit-dialog .eh-faceit-player-hero{grid-template-columns:48px minmax(0,1fr);padding:10px;gap:8px}.eh-roster-faceit-dialog .eh-faceit-player-avatar{width:48px;height:48px;font-size:20px}.eh-roster-faceit-dialog .eh-faceit-public-link{grid-column:1/-1}.eh-roster-faceit-dialog .eh-faceit-player-identity h3{font-size:21px!important}}
 @media(max-width:360px){:root body dialog.eh-roster-faceit-dialog{width:calc(100vw - 12px)!important;max-width:calc(100vw - 12px)!important;padding:8px!important}.eh-roster-faceit-dialog .eh-faceit-player-profile{gap:8px}.eh-roster-faceit-dialog .eh-faceit-player-metrics{gap:4px}.eh-roster-faceit-dialog .eh-faceit-player-metric{padding:5px}.eh-roster-faceit-dialog .eh-faceit-player-metric strong{font-size:19px}.eh-roster-faceit-dialog .eh-faceit-player-metric small{font-size:9px}.eh-roster-faceit-dialog :is(.eh-faceit-player-game,.eh-faceit-player-history,.eh-faceit-player-recent){padding:8px}.eh-roster-faceit-dialog .eh-faceit-player-match-score{font-size:13px}}
+
+/* A fallback mobile bar may contain only a close button when the dialog owns its title. */
+@media(max-width:700px){:root body dialog.eh-mobile-fullscreen:modal>.eh-mobile-dialog-bar>button:only-child{margin-inline-start:auto}}
+
+/* Shared directories, calendar and map pools — angular HUD components. */
+:root body .eh-external-arrow{display:inline-block!important;width:15px!important;height:15px!important;flex:0 0 15px;vertical-align:-2px;margin-inline-start:3px;stroke-width:1.8!important}
+:root body :is(.eh-im-group-roster,.eh-friends-dialog)>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px}
+:root body :is(.eh-im-group-roster,.eh-friends-dialog)>header h2{font-size:19px!important;line-height:1.2!important;margin:0!important}
+:root body dialog.eh-im-group-roster{width:min(580px,calc(100vw - 24px));box-sizing:border-box;overflow-y:auto!important}
+.im-directory-intro{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface-alt);border:1px solid var(--border);border-left:3px solid var(--hud-highlight);padding:12px;margin-bottom:10px}
+.im-directory-intro>strong{font-size:25px;color:var(--hud-highlight)}
+:root body .eh-im-group-roster>input{width:100%;box-sizing:border-box;margin-bottom:10px}
+:root body .im-group-roster-list{display:grid!important;gap:6px;min-width:0}
+:root body .im-group-roster-row{display:grid!important;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px!important;border:1px solid var(--border);background:var(--surface-alt);min-width:0}
+.im-directory-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+:root body .im-group-roster-row .im-avatar{width:36px;height:36px}
+:root body .im-group-roster-row .im-friend-profile{border:1px solid var(--border)!important;padding:6px 8px!important;min-height:30px!important;clip-path:none!important;border-radius:0!important}
+:root body .eh-friends-dialog .im-friends-summary{gap:8px;padding:0;border:0;margin:12px 0}
+:root body .eh-friends-dialog .im-friends-summary>div{background:var(--surface-alt);border:1px solid var(--border);padding:10px;min-width:0}
+:root body .eh-friends-dialog .eh-friends-list{display:grid;gap:8px}
+:root body .eh-friends-dialog .eh-friend-row{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface-alt);border:1px solid var(--border);padding:12px!important;margin:0!important;min-width:0}
+:root body .eh-friends-dialog .im-friend-actions{margin:0!important;display:flex;gap:6px}
+:root body .eh-friends-dialog .im-friend-actions>.eh-btn{border-radius:0!important;clip-path:none!important}
+:root body #dashboardShell .sch-calhead{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:12px;border:1px solid var(--border);background:var(--surface-alt);margin-bottom:8px}
+:root body #dashboardShell .sch-calhead>strong{text-align:center;font-size:18px;line-height:1.2}
+:root body #dashboardShell .sch-calhead>button{min-width:34px;padding:6px 10px!important;clip-path:none!important;border-radius:0!important}
+:root body #dashboardShell .sch-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:3px!important;background:var(--bg);padding:4px;border:1px solid var(--border)}
+:root body #dashboardShell .sch-dow{text-align:center;font-size:11px;padding:8px 0;color:var(--muted)}
+:root body #dashboardShell button.sch-cell{position:relative;display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;min-height:104px;min-width:0;padding:8px!important;border:1px solid var(--border)!important;background:var(--surface)!important;color:var(--ink)!important;clip-path:none!important;border-radius:0!important;text-align:left;overflow:hidden}
+:root body #dashboardShell button.sch-cell.sel{background:var(--accent-bg)!important;border-color:var(--hud-highlight)!important;box-shadow:inset 0 2px var(--hud-highlight)!important}
+:root body #dashboardShell button.sch-cell.today .sch-num{color:var(--hud-highlight);font-weight:700}
+:root body #dashboardShell button.sch-cell.other{opacity:.65}
+.sch-event-count{position:absolute;top:7px;right:7px;background:var(--hud-purple);color:#fff;font-size:10px;padding:1px 4px;line-height:1.4}
+:root body #dashboardShell .sch-cell .sch-chip{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0!important;font-size:10px;padding:3px 4px}
+:root body #dashboardShell .sch-dayview{margin-top:12px;border:1px solid var(--border);padding:12px;background:var(--surface)}
+:root body #dashboardShell .sch-dayview .sch-day{margin:0 0 5px;font-size:17px!important;line-height:1.2!important}
+.sch-day-count{margin:0 0 10px;font-size:12px}
+:root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-gallery-groups{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+:root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-gallery-category{padding:10px!important;background:var(--bg);border:1px solid var(--border);min-width:0}
+:root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-gallery-category>h4{display:flex;justify-content:space-between;align-items:center;gap:6px;line-height:1.3!important;color:var(--hud-highlight);margin:0 0 8px!important;padding-bottom:6px;border-bottom:1px solid var(--border)}
+:root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-photo-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))!important;gap:8px!important}
+:root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-photo-card{margin:0!important;border-radius:0!important;box-shadow:none!important;min-width:0;overflow:hidden!important}
+:root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-photo-card img{width:100%;aspect-ratio:16/9!important;height:auto!important;object-fit:cover}
+:root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-photo-card figcaption{min-height:30px!important;padding:6px 8px!important;font-size:11px!important;line-height:1.3!important}
+:root body .eh-map-set-tabs{display:flex;flex-wrap:wrap;gap:6px}
+:root body .eh-map-set-tabs button{border-radius:0!important;clip-path:none!important;min-height:32px}
+:root body .eh-map-pool-editor .eh-map-tier-row{border:1px solid var(--border);margin-bottom:8px;background:var(--surface-alt)}
+:root body .eh-map-pool-editor .eh-map-tile{border:1px solid var(--border);border-radius:0!important;background:var(--surface)}
+:root body .eh-map-pool-editor .eh-map-tile-select{clip-path:none!important;border-radius:0!important}
+@media(max-width:700px){
+ :root body .eh-friends-dialog .eh-friend-row{grid-template-columns:40px minmax(0,1fr)}
+ :root body .eh-friends-dialog .im-friend-actions{grid-column:1/-1;justify-content:flex-end}
+ :root body #dashboardShell button.sch-cell{min-height:54px;padding:4px!important;gap:2px}
+ :root body #dashboardShell .sch-cell .sch-chip{height:4px;font-size:0!important;padding:0!important;min-height:4px}
+ :root body #dashboardShell .sch-cell .sch-more{display:none}
+ .sch-event-count{top:3px;right:3px;font-size:9px}
+}
+@media(max-width:360px){
+ :root body .im-group-roster-row{grid-template-columns:28px minmax(0,1fr) auto;gap:5px;padding:6px!important}
+ :root body .im-group-roster-row .im-avatar{width:28px;height:28px}
+ :root body .eh-friends-dialog .im-friends-summary>div{padding:5px}
+ :root body .eh-friends-dialog .im-friends-summary strong{font-size:19px}
+ :root body .eh-friends-dialog .im-friends-tools{grid-template-columns:minmax(0,1fr)}
+ :root body .eh-friends-dialog .eh-friend-row{padding:7px!important;gap:6px}
+ :root body #dashboardShell .sch-calhead{gap:3px;padding:5px}
+ :root body #dashboardShell .sch-calhead>strong{font-size:12px}
+ :root body #dashboardShell .sch-calhead>button{min-width:22px;padding:3px!important;font-size:10px}
+ :root body #dashboardShell button.sch-cell{min-height:36px;padding:2px!important}
+ :root body #dashboardShell .sch-grid{gap:1px!important;padding:2px}
+ :root body #dashboardShell .sch-dow{font-size:9px}
+ :root body #dashboardShell .sch-cell .sch-num{font-size:10px}
+ .sch-event-count{font-size:8px;top:1px;right:1px;padding:0 2px}
+ :root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+ :root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-gallery-category{padding:6px!important}
+}
