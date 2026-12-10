@@ -1409,6 +1409,38 @@ body #sidebarTooltip{position:fixed;inset:auto;margin:0;padding:6px 11px;backgro
  #dashboardShell.eh-sidebar-collapsed #sidebar .eh-sidebar-search :is(input#hudGlobalSearch,.hud-global-search-icon){display:none!important}#dashboardShell.eh-sidebar-collapsed #sidebar .eh-sidebar-search .hud-search-toggle{display:grid!important;place-items:center;width:42px!important;height:40px!important;color:var(--muted)!important}
  #dashboardShell.eh-sidebar-collapsed #sidebar .eh-account-area{padding:12px 8px!important}#dashboardShell.eh-sidebar-collapsed #openSelfProfile{justify-content:center!important;padding:0!important;gap:0!important}#dashboardShell.eh-sidebar-collapsed #openSelfProfile>div:not(.avatar),#dashboardShell.eh-sidebar-collapsed #openSelfProfile>.eh-profile-chevron{display:none!important}
 }
+
+#dashboardShell [data-panel="schedule"] #events{display:grid;gap:12px}
+#dashboardShell [data-panel="schedule"] .sch-bar{margin:0;padding:0 0 12px;border-bottom:1px solid var(--border)}
+#dashboardShell [data-panel="schedule"] .sch-view-toggle{display:inline-flex;gap:0;border:1px solid var(--border);background:var(--bg)}
+#dashboardShell [data-panel="schedule"] .sch-view-toggle .eh-btn{min-height:38px;margin:0;border:0!important;clip-path:none!important}
+:root body #dashboardShell #pageContent [data-panel="schedule"] .sch-view-toggle .eh-btn[aria-pressed="true"]{background:var(--hud-purple)!important;color:var(--game-button-ink,#fff)!important}
+#dashboardShell [data-panel="schedule"] .sch-create-button{min-height:38px}
+#dashboardShell [data-panel="schedule"] .sch-overview{margin:0;padding:0;border:0;gap:8px}
+#dashboardShell [data-panel="schedule"] .sch-overview>div{background:var(--surface-alt);border:1px solid var(--border);padding:12px}
+#dashboardShell [data-panel="schedule"] .sch-overview strong{color:var(--hud-highlight);font-variant-numeric:tabular-nums}
+#dashboardShell [data-panel="schedule"] .sch-filters{margin:0;padding-block-start:12px;border-top:1px solid var(--border)}
+#dashboardShell [data-panel="schedule"] .sch-filter-count{margin:0;color:var(--muted)}
+#dashboardShell [data-panel="schedule"] .hud-agenda-index{padding:0;overflow:hidden;background:var(--surface)}
+#dashboardShell [data-panel="schedule"] .sch-agenda-heading{margin:0;padding:12px;border-bottom:1px solid var(--border);font-size:13px}
+#dashboardShell [data-panel="schedule"] .hud-agenda-index>p{margin:0;padding:12px}
+#dashboardShell [data-panel="schedule"] .hud-agenda-choice{border-inline:0!important;border-block-start:0!important;border-radius:0!important;min-width:0;min-height:60px}
+#dashboardShell [data-panel="schedule"] .hud-agenda-choice[aria-current="true"]{box-shadow:inset 3px 0 var(--hud-highlight);background:var(--accent-bg)!important}
+#dashboardShell [data-panel="schedule"] .hud-agenda-date{background:var(--surface-alt);border:1px solid var(--border)}
+#dashboardShell [data-panel="schedule"] .hud-agenda-detail .sch-card{margin:0}
+#dashboardShell [data-panel="schedule"] .sch-past{margin:0;padding:0;border-top:1px solid var(--border)}
+#dashboardShell [data-panel="schedule"] .sch-past>summary{padding:12px}
+#dashboardShell [data-panel="schedule"] .sch-calhead{margin:0;padding:8px;border:1px solid var(--border);background:var(--surface-alt)}
+#dashboardShell [data-panel="schedule"] .sch-grid{border:1px solid var(--border);border-top:0}
+#dashboardShell [data-panel="schedule"] .sch-dow{padding-block:8px;color:var(--muted);background:var(--surface-alt)}
+#dashboardShell [data-panel="schedule"] .sch-cell[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--hud-highlight);background:var(--accent-bg)!important}
+#dashboardShell [data-panel="schedule"] .sch-dayview{margin-top:12px;padding:12px;border:1px solid var(--border);background:var(--surface-alt)}
+#dashboardShell [data-panel="schedule"] :is(.sch-cell,.sch-view-toggle button,.hud-agenda-choice):focus-visible{outline:2px solid var(--hud-highlight);outline-offset:-3px}
+@media(max-width:600px){
+ #dashboardShell [data-panel="schedule"] .sch-overview>div{padding:8px}
+ #dashboardShell [data-panel="schedule"] .sch-calhead{gap:4px}
+ #dashboardShell [data-panel="schedule"] .sch-calhead .eh-btn{padding-inline:8px}
+}
 @media(max-width:900px){
  #dashboardShell .eh-sidebar-collapse{display:none!important}#dashboardShell #sidebar .eh-sidebar-header{padding:0 46px!important;min-height:76px;justify-content:center}
  #dashboardShell #sidebar .eh-sidebar-header .brand{justify-content:center!important;flex:none;width:100%;max-width:190px}#dashboardShell #sidebar .eh-sidebar-header .eh-theme-wordmark{width:100%!important}
@@ -2870,4 +2902,56 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar{grid-template-columns:minmax(0,1fr)}
  :root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member{padding:7px!important}
  :root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-btn{min-width:0!important;white-space:normal;padding:4px 6px!important}
+}
+
+@media(min-width:301px){
+ #dashboardShell .im-layout .im-transcript{padding-inline:clamp(8px,1.5vw,20px)}
+ #dashboardShell .im-layout .im-transcript .im-message{
+  --im-message-indent:41px;
+  margin-block:0 8px;padding:8px 12px!important;
+  border:1px solid var(--border)!important;border-inline-start-width:2px!important;
+  background:var(--surface-alt)!important;
+ }
+ #dashboardShell .im-layout .im-transcript .im-message.is-mine{
+  border-inline-start-color:var(--hud-highlight)!important;
+  background:color-mix(in srgb,var(--surface) 93%,var(--hud-highlight))!important;
+ }
+ #dashboardShell .im-layout .im-transcript .im-message.im-message-followed{border-block-end:0!important;margin-bottom:0!important;padding-bottom:2px!important}
+ #dashboardShell .im-layout .im-transcript .im-message.im-message-continuation{border-block-start:0!important;margin-top:0!important;padding-top:2px!important}
+ #dashboardShell .im-layout .im-transcript .im-message>header{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+ #dashboardShell .im-layout .im-transcript .im-message-content{font-size:14px;line-height:1.5}
+ #dashboardShell .im-layout .im-transcript .im-message-state{display:block;margin-top:4px}
+ #dashboardShell .im-layout .im-transcript .im-message-gif{max-height:220px;border:1px solid var(--border)}
+ #dashboardShell .im-layout .im-date-divider{gap:10px;margin-block:14px}
+ #dashboardShell .im-layout .im-contact.is-selected{box-shadow:inset 3px 0 var(--hud-highlight);background:var(--accent-bg)!important}
+ #dashboardShell .im-layout .im-composer .eh-chat-compose-row{align-items:end;gap:6px}
+ #dashboardShell .im-layout .im-composer textarea.eh-chat-input:focus{border-color:var(--hud-highlight)!important}
+}
+@media(min-width:901px){
+ #dashboardShell .im-layout .im-thread-heading{min-height:54px!important;padding:7px 12px!important}
+ #dashboardShell .im-layout .im-history-search{width:calc(100% - 2 * clamp(8px,1.5vw,20px));margin:8px auto}
+}
+
+:root body #dashboardShell #pageContent [data-panel="schedule"] .hud-agenda-layout{grid-template-columns:minmax(300px,.8fr) minmax(0,1.2fr)!important;align-items:start;gap:18px}
+:root body #dashboardShell #pageContent [data-panel="schedule"] .hud-agenda-index{padding:0!important;background:var(--bg)}
+#dashboardShell [data-panel="schedule"] .sch-agenda-heading{padding:14px 16px;background:var(--surface);font-size:15px}
+.sch-agenda-day-label{margin:0;padding:9px 12px;color:var(--hud-highlight);background:var(--surface-alt);border-block-end:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.sch-agenda-day+.sch-agenda-day{border-top:1px solid var(--border)}
+:root body #dashboardShell #pageContent [data-panel="schedule"] .sch-agenda-day-events .hud-agenda-choice{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:9px;align-items:center;min-height:56px;margin:0!important;padding:8px 12px!important;outline-offset:-2px}
+.sch-agenda-row-time{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sch-agenda-day-events .hud-agenda-copy{min-width:0;overflow-wrap:anywhere}
+:root body #dashboardShell #pageContent [data-panel="schedule"] .hud-agenda-detail>.sch-card{display:block!important;padding:0!important}
+.hud-agenda-detail .sch-card-body> :not(.sch-agenda-event-header){margin-inline:clamp(14px,2vw,24px)}
+.sch-agenda-event-header{display:grid;gap:10px;padding:clamp(16px,2.4vw,28px);border-bottom:1px solid var(--border);background:linear-gradient(120deg,var(--accent-bg),var(--surface) 70%)}
+:root body #dashboardShell #pageContent [data-panel="schedule"] .sch-agenda-event-header .sch-event-title{margin:0!important;font-size:clamp(22px,3vw,36px)!important;line-height:1.05!important;overflow-wrap:anywhere}
+.sch-agenda-event-header .sch-opponent{margin:0}
+.sch-agenda-event-when{font-size:13px;color:var(--hud-highlight)}
+.hud-agenda-detail .sch-card-actions{padding-bottom:14px}
+@media(max-width:900px){
+ :root body #dashboardShell #pageContent [data-panel="schedule"] .hud-agenda-layout{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+ :root body #dashboardShell #pageContent [data-panel="schedule"] .hud-agenda-detail{position:static;max-height:none}
+}
+@media(max-width:390px){
+ :root body #dashboardShell #pageContent [data-panel="schedule"] .sch-agenda-day-events .hud-agenda-choice{grid-template-columns:minmax(0,1fr) auto}
+ .sch-agenda-row-time{grid-column:1/-1}
 }

@@ -588,12 +588,19 @@ const schEl=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.classN
 const schDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const schTime=d=>d.toLocaleTimeString('en-US',{timeZone:EASTERN_ZONE,hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'});
 const schType=t=>String(t||'event').replace(/[^a-z]/g,'')||'event';
-function schCard(e){
+function schCard(e,agenda=false){
  const c=schEl('article','eh-item sch-card sch-'+schType(e.type));
  const rail=schEl('div','sch-time-rail');rail.append(schEl('span','sch-time',e.d.toLocaleTimeString('en-US',{timeZone:EASTERN_ZONE,hour:'numeric',minute:'2-digit',hour12:true})),schEl('small','',new Intl.DateTimeFormat('en-US',{timeZone:EASTERN_ZONE,timeZoneName:'short'}).formatToParts(e.d).find(p=>p.type==='timeZoneName')?.value||'Eastern'));
  const body=schEl('div','sch-card-body'),top=schEl('div','sch-top');top.append(eventTypeBadge(e.type));
  if(e._team)top.append(schEl('span','eh-schedule-team',`${e._team.name} · ${e._team.game_name}`));
- body.append(top,schEl('h3','sch-event-title',e.title));if(e.opponent)body.append(schEl('p','sch-opponent','vs '+e.opponent));
+ const title=schEl('h3','sch-event-title',e.title);
+ const heading=agenda?schEl('header','sch-agenda-event-header'):body;
+ heading.append(top,title);if(e.opponent)heading.append(schEl('p','sch-opponent','vs '+e.opponent));
+ if(agenda){
+  const date=schEl('time','sch-agenda-event-when',new Intl.DateTimeFormat('en-US',{timeZone:EASTERN_ZONE,weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(e.d));
+  date.dateTime=e.d.toISOString();
+  heading.append(date);body.append(heading);
+ }
  if(e.notes){const notes=schEl('details','sch-event-notes');notes.append(schEl('summary','','Event notes'));const text=schEl('div','eh-rich-notes');text.innerHTML=formatNotes(e.notes);notes.append(text);body.append(notes);}
  const resultHost=schEl('div','');appendEventResult(resultHost,e);const result=resultHost.querySelector('.eh-event-result');
  const footer=schEl('div','sch-card-actions');appendEventPlan(footer,e);appendEventAttendance(footer,e);
@@ -602,15 +609,37 @@ function schCard(e){
  if(e._team){const open=schEl('button','eh-btn tiny sch-secondary','Open team schedule');open.type='button';open.onclick=async()=>{open.disabled=true;try{s.scheduleScope='';await selectTeam(e._team);go('schedule');}catch(error){notify(error.message,true);}finally{open.disabled=false;}};footer.append(open);}
  if(!e._team&&s.team&&managesTeam(s.team)&&(e.type!=='esports'||canCreateEsportsEvent())){const edit=schEl('button','eh-btn tiny','Edit Event');edit.type='button';edit.onclick=()=>openTeamEditor('events',e);const remove=schEl('button','eh-btn tiny eh-delete-event','Delete event');remove.type='button';remove.onclick=()=>deleteTeamEvent(e,remove);actions.append(edit,remove);}
  if(actions.children.length){management.append(actions);footer.append(management);}
- body.append(footer);c.append(rail,body);return c;
+ body.append(footer);if(!agenda)c.append(rail);c.append(body);return c;
 }
 function schList(box,evs){
  if(!evs.length){box.append(schEl('div','sch-empty','No events match this view. Try another team, event type, or search.'));return;}
  const todayKey=easternDay(new Date()),upcoming=evs.filter(e=>easternDay(e.d)>=todayKey),past=evs.filter(e=>easternDay(e.d)<todayKey).reverse(),layout=schEl('div','hud-agenda-layout'),index=schEl('nav','hud-agenda-index'),detail=schEl('section','hud-agenda-detail');index.setAttribute('aria-label','Agenda Events');detail.setAttribute('aria-label','Selected Event');
- let active=s.agendaEventId;function choose(event){active=event.id;s.agendaEventId=event.id;detail.replaceChildren(schCard(event));index.querySelectorAll('button[data-event-id]').forEach(button=>button.setAttribute('aria-current',String(button.dataset.eventId===String(event.id))));}
- function row(event){const button=schEl('button','hud-agenda-choice');button.type='button';button.dataset.eventId=event.id;const date=schEl('span','hud-agenda-date');date.append(schEl('strong','',String(event.d.toLocaleDateString('en-US',{timeZone:EASTERN_ZONE,day:'numeric'}))),schEl('small','',event.d.toLocaleDateString('en-US',{timeZone:EASTERN_ZONE,month:'short'})));const text=schEl('span','hud-agenda-copy');text.append(schEl('strong','',event.title),schEl('small','',schTime(event.d)+(event.opponent?' · vs '+event.opponent:'')));button.append(date,text,eventTypeBadge(event.type));button.onclick=()=>choose(event);return button;}
- for(const event of upcoming)index.append(row(event));if(!upcoming.length)index.append(schEl('p','eh-muted','No Upcoming Events'));
- if(past.length){const older=document.createElement('details');older.className='sch-past';older.append(schEl('summary','','Past Events ('+past.length+')'));for(const event of past)older.append(row(event));index.append(older);if(past.some(event=>event.id===active))older.open=true;}
+ const active=s.agendaEventId;
+ function choose(event){
+  s.agendaEventId=event.id;detail.replaceChildren(schCard(event,true));
+  index.querySelectorAll('button[data-event-id]').forEach(button=>button.setAttribute('aria-current',String(button.dataset.eventId===String(event.id))));
+ }
+ function appendDays(container,events){
+  let dayKey,rows;
+  const formatDay=new Intl.DateTimeFormat('en-US',{timeZone:EASTERN_ZONE,weekday:'long',month:'short',day:'numeric'});
+  for(const event of events){
+   const key=easternDay(event.d);
+   if(key!==dayKey){
+    dayKey=key;
+    const group=schEl('section','sch-agenda-day');
+    group.append(schEl('h4','sch-agenda-day-label',key===todayKey?'Today · '+formatDay.format(event.d):formatDay.format(event.d)));
+    rows=schEl('div','sch-agenda-day-events');group.append(rows);container.append(group);
+   }
+   const button=schEl('button','hud-agenda-choice');button.type='button';button.dataset.eventId=event.id;
+   const text=schEl('span','hud-agenda-copy');text.append(schEl('strong','',event.title));
+   if(event.opponent)text.append(schEl('small','','vs '+event.opponent));
+   const time=schEl('time','sch-agenda-row-time',schTime(event.d));time.dateTime=event.d.toISOString();
+   button.append(time,text,eventTypeBadge(event.type));button.onclick=()=>choose(event);rows.append(button);
+  }
+ }
+ index.append(schEl('h3','sch-agenda-heading','Upcoming events'));
+ appendDays(index,upcoming);if(!upcoming.length)index.append(schEl('p','eh-muted','No upcoming events.'));
+ if(past.length){const older=document.createElement('details');older.className='sch-past';older.append(schEl('summary','','Past Events ('+past.length+')'));appendDays(older,past);index.append(older);if(!upcoming.length||past.some(event=>event.id===active))older.open=true;}
  layout.append(index,detail);box.append(layout);choose(evs.find(event=>event.id===active)||upcoming[0]||past[0]);
 }
 function schCalendar(box,evs){
@@ -629,7 +658,7 @@ function schCalendar(box,evs){
   for(let i=0;i<weeks*7;i++){
     const d=new Date(y,mo,1-first.getDay()+i),k=schDay(d),list=byDay[k]||[];
     const cell=schEl('button','sch-cell'+(d.getMonth()!==mo?' other':'')+(k===todayKey?' today':'')+(k===s.calSel?' sel':''));
-    cell.type='button';cell.setAttribute('aria-label',d.toLocaleDateString(undefined,{dateStyle:'full'})+', '+list.length+' events');
+    cell.type='button';cell.setAttribute('aria-label',d.toLocaleDateString(undefined,{dateStyle:'full'})+', '+list.length+' events');cell.setAttribute('aria-pressed',String(k===s.calSel));if(k===todayKey)cell.setAttribute('aria-current','date');
     cell.append(schEl('span','sch-num',String(d.getDate())));
     list.slice(0,3).forEach(e=>cell.append(schEl('span','sch-chip sch-'+schType(e.type),schTime(e.d)+' '+(e._team?e._team.name+' · ':'')+e.title)));
     if(list.length>3)cell.append(schEl('span','sch-more','+'+(list.length-3)+' more'));
