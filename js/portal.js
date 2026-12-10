@@ -813,7 +813,7 @@ async function addRosterFaceitActions(target){
       const dialog=schEl('dialog','eh-dialog eh-panel eh-roster-faceit-dialog'),head=schEl('header','eh-faceit-profile-header'),close=decorateIconAction(schEl('button',''),'Close','close');
       dialog.setAttribute('aria-label','FACEIT player information');close.type='button';close.onclick=()=>dialog.close();
       head.append(schEl('h2','','FACEIT Player Info'),close);
-      dialog.append(head,renderRosterFaceitProfile(latest.faceit_account,uid,()=>dialog.open&&valid(row),s.team,latest));
+      dialog.append(head,renderRosterFaceitProfile(latest.faceit_account,uid,()=>dialog.open&&s.team?.id===teamId&&scope===profileScope()&&!!s.me,s.team,latest));
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
      }catch(error){if(valid(row))notify('Could not load FACEIT information: '+error.message,true);}finally{button.disabled=false;}
     };
@@ -1123,33 +1123,44 @@ function renderRosterFaceitProfile(account,uid,isCurrent,team,profile){
   const metric=(label,value)=>{const tile=schEl('div','eh-faceit-player-metric'),number=schEl('strong','',value);tile.append(number,schEl('small','eh-muted',label));metrics.append(tile);return number;};
   card.append(schEl('h4','',faceitGameName(game.game)),metrics);
   metric('Skill level',game.level==null?'—':String(game.level));metric('Elo',game.elo==null?'—':String(game.elo));
-  cards.push({game:game.game,count:metric('Recorded matches','…')});games.append(card);
+  cards.push({game:game.game,count:metric('EsportsHub appearances','…')});games.append(card);
  }
  if(!cards.length)games.append(schEl('p','eh-muted','No synced FACEIT game levels.'));
  root.append(games);
- const history=schEl('section','eh-faceit-player-history'),header=schEl('div','eh-faceit-player-history-header'),total=schEl('strong','','…');header.append(schEl('h3','','Recorded FACEIT matches'),total);history.append(header);root.append(history);
+ const history=schEl('section','eh-faceit-player-history'),header=schEl('div','eh-faceit-player-history-header'),total=schEl('strong','','—');header.append(schEl('h3','','Lifetime FACEIT matches'),total);history.append(header,schEl('small','eh-muted','Lifetime totals are not supplied by the current API. Open the public FACEIT profile for full history.'));root.append(history);
  const recent=schEl('section','eh-faceit-player-recent'),recentList=schEl('div','eh-faceit-player-recent-list');recent.append(schEl('h3','','Recent matches'),schEl('small','eh-muted','Confirmed appearances · '+(team?.name||'Selected team')),recentList);recentList.setAttribute('role','status');recentList.textContent='Checking saved match scoreboards…';root.append(recent);
  const foot=schEl('div','eh-faceit-player-foot');if(account.checked_at)foot.append(schEl('small','eh-muted','Updated '+fmt(account.checked_at)));foot.append(schEl('small','eh-muted','EsportsHub recorded appearances, not lifetime FACEIT statistics. Account ownership is not independently verified.'));root.append(foot);
  const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^ow2$|^overwatch2?$|^overwatchii$/,'overwatch2').replace(/^cs2$|^counterstrike2$/,'counterstrike2');
  void overviewRead('/profile/'+encodeURIComponent(uid)+'/stats').then(data=>{
   if(!isCurrent())return;if(!Array.isArray(data?.games))throw Error('Unavailable');
   const counts=new Map();for(const entry of data.games){if(entry.provider!=='FACEIT'||entry.played==null||entry.played==='')continue;const n=Number(entry.played);if(!Number.isSafeInteger(n)||n<0)continue;const key=normalize(entry.game_name);counts.set(key,(counts.get(key)||0)+n);}
-  total.textContent=String([...counts.values()].reduce((sum,n)=>sum+n,0));for(const card of cards)card.count.textContent=String(counts.get(normalize(faceitGameName(card.game)))||0);
+  for(const card of cards)card.count.textContent=counts.has(normalize(faceitGameName(card.game)))?String(counts.get(normalize(faceitGameName(card.game)))):'—';
  }).catch(()=>{if(isCurrent()){total.textContent='—';for(const card of cards)card.count.textContent='—';}});
  void (async()=>{
-  const events=(Array.isArray(s.events)?s.events:[]).filter(e=>matchProvider(e)==='faceit'&&/^faceit-[a-f0-9]{64}$/.test(e.id)&&e.team_score!=null&&e.opponent_score!=null&&new Date(e.starts_at).getTime()<=Date.now()).sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).slice(0,8);
-  const found=[];let unavailable=0;
-  for(const event of events){if(!isCurrent())return;try{
-   const d=await overviewRead('/teams/'+encodeURIComponent(team.id)+'/faceit/matches/'+encodeURIComponent(event.id)+'/stats');if(!isCurrent())return;
-   const boards=Array.isArray(d?.scoreboards)?d.scoreboards:[];if(!boards.length){unavailable++;continue;}
-   if(boards.some(b=>(b.teams||[]).some(t=>t.is_own&&(t.players||[]).some(p=>p.user_id!=null&&String(p.user_id)===String(uid)))))found.push(event);
-   if(found.length===5)break;
-  }catch{unavailable++;}}
-  if(!isCurrent())return;recentList.replaceChildren();
-  for(const event of found){const outcome=Number(event.team_score)>Number(event.opponent_score)?'W':Number(event.team_score)<Number(event.opponent_score)?'L':'D',row=schEl('button','eh-faceit-player-match'),copy=schEl('span','eh-faceit-player-match-copy');row.type='button';row.dataset.outcome=outcome;copy.append(schEl('strong','',event.opponent||event.title||'FACEIT match'),schEl('small','eh-muted',fmt(event.starts_at)));row.append(schEl('span','eh-faceit-player-match-outcome',outcome),copy,schEl('strong','eh-faceit-player-match-score',event.team_score+'–'+event.opponent_score),schEl('span','eh-muted','›'));row.onclick=()=>openFaceitPlayerStats(event,team);recentList.append(row);}
-  if(!found.length)recentList.append(schEl('p','eh-muted','No confirmed player appearances found in recent saved scoreboards.'));
-  recentList.append(schEl('small','eh-muted','Checked up to 8 recent scored team matches; '+unavailable+' scoreboards unavailable. Other matches may not be shown.'));
- })();
+  const bounded=(promise,ms=10000)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Request timed out')),ms);Promise.resolve(promise).then(v=>{clearTimeout(timer);resolve(v);},e=>{clearTimeout(timer);reject(e);});});
+  const recentEvents=(Array.isArray(s.events)?s.events:[]).filter(e=>matchProvider(e)==='faceit'&&/^faceit-[a-f0-9]{64}$/.test(e.id)&&e.team_score!=null&&e.opponent_score!=null&&new Date(e.starts_at).getTime()<=Date.now()).sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at));
+  const events=[...new Map(recentEvents.map(e=>[e.id,e])).values()].slice(0,12);
+  const found=new Map();let unavailable=0;
+  function draw(done){
+   if(!isCurrent())return;recentList.replaceChildren();
+   const matches=events.filter(e=>found.has(e.id)).slice(0,5);
+   for(const event of matches){const outcome=Number(event.team_score)>Number(event.opponent_score)?'W':Number(event.team_score)<Number(event.opponent_score)?'L':'D',row=schEl('button','eh-faceit-player-match'),copy=schEl('span','eh-faceit-player-match-copy');row.type='button';row.dataset.outcome=outcome;copy.append(schEl('strong','',event.opponent||event.title||'FACEIT match'),schEl('small','eh-muted',fmt(event.starts_at)));row.append(schEl('span','eh-faceit-player-match-outcome',outcome),copy,schEl('strong','eh-faceit-player-match-score',event.team_score+'–'+event.opponent_score),schEl('span','eh-muted','›'));row.onclick=()=>openFaceitPlayerStats(event,team);recentList.append(row);}
+   if(!done)recentList.append(schEl('p','eh-muted','Checking recent saved scoreboards…'));
+   else if(!matches.length)recentList.append(schEl('p','eh-muted',events.length?'No confirmed player appearances found in the available scoreboards.':'No scored FACEIT matches saved for this team.'));
+   if(done)recentList.append(schEl('small','eh-muted','Checked '+events.length+' recent team matches · '+unavailable+' scoreboards unavailable. Not full FACEIT history.'));
+  }
+  try{
+   let next=0;
+   await Promise.all(Array.from({length:Math.min(3,events.length)},async()=>{while(next<events.length&&isCurrent()){
+    const event=events[next++];try{
+     const data=await bounded(overviewRead('/teams/'+encodeURIComponent(team.id)+'/faceit/matches/'+encodeURIComponent(event.id)+'/stats'));
+     if(!isCurrent())return;
+     const boards=Array.isArray(data?.scoreboards)?data.scoreboards:[];if(!boards.length){unavailable++;continue;}
+     if(boards.some(b=>(b.teams||[]).some(t=>t.is_own&&(t.players||[]).some(p=>p.user_id!=null&&String(p.user_id)===String(uid))))){found.set(event.id,true);draw(false);}
+    }catch{unavailable++;}
+   }}));
+  }finally{draw(true);}
+ })().catch(()=>{if(isCurrent())recentList.textContent='Recent match history is unavailable.';});
  return root;
 }
 function renderPersonalFaceitSettings(root){
