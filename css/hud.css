@@ -2825,3 +2825,49 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-summary{gap:4px!important}
  :root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-summary>div strong{font-size:18px}
 }
+
+/* Teams workspace: full-width roster rows, consistent HUD surfaces. */
+:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-layout{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)!important;gap:18px;align-items:start}
+:root body #dashboardShell #pageContent [data-panel=teams] :is(#selected,#teamResources){margin-top:0!important}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror{grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr))!important;gap:6px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror>button.eh-pick{min-height:52px;padding:8px 12px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-hero{gap:12px}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamTitle{font-size:clamp(22px,2.3vw,32px)!important;line-height:1.05!important}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamRosterSummary{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%!important;max-width:none!important;gap:8px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamRosterSummary>div{width:auto!important;min-width:0!important;max-width:none!important;display:flex;flex-direction:column;gap:4px;justify-content:center;min-height:66px;padding:10px 12px!important;box-sizing:border-box}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamRosterSummary>div strong{font-size:26px;line-height:1}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamRosterSummary>div small{font-size:11px}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar{grid-template-columns:minmax(0,1fr) minmax(110px,.45fr) auto;gap:8px!important;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border)}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar>.eh-btn{grid-column:auto!important;white-space:nowrap;clip-path:none!important;border:1px solid var(--border)!important;background:var(--surface-alt)!important;color:var(--ink)!important;padding-inline:12px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-roster-section{margin-top:14px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-roster-section>h3{display:flex;align-items:center;gap:8px;font-size:12px!important;color:var(--hud-highlight);padding:8px 0!important;margin:0 0 6px!important;border-bottom:1px solid var(--border)}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-roster-section>h3 .eh-muted{font-size:11px;color:var(--muted)}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:4px}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:64px;gap:12px;padding:9px 12px!important;background:var(--surface-alt);border:1px solid var(--border)!important;border-radius:0!important;clip-path:none!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member[hidden]{display:none!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member>.eh-roster-identity{min-height:0;gap:10px;align-items:center}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-avatar{width:36px;height:36px;flex:0 0 36px}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-member-name{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:3px 8px}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;width:auto;max-width:100%;gap:6px;margin:0!important;padding:0!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-btn{width:auto!important;min-width:64px!important;min-height:32px;white-space:nowrap;padding:5px 10px!important;border:1px solid var(--border)!important;background:var(--surface)!important;color:var(--ink)!important;clip-path:none!important;border-radius:0!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-roster-faceit{color:#f47721!important;border-color:#f47721!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-role-tag{white-space:nowrap}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-btn:focus-visible{outline:2px solid var(--hud-warning)!important;outline-offset:2px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-resources-column{min-width:0;display:grid;gap:18px;align-content:start}
+@media(max-width:1100px){:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-layout{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:700px){
+ :root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ :root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar>input{grid-column:1/-1}
+ :root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member{grid-template-columns:minmax(0,1fr);gap:8px}
+ :root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions{justify-content:flex-start}
+ :root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-btn{flex:1 1 auto}
+}
+@media(max-width:360px){
+ :root body #dashboardShell #pageContent [data-panel=teams] #teamsMirror{grid-template-columns:minmax(0,1fr)!important}
+ :root body #dashboardShell #pageContent [data-panel=teams] #teamRosterSummary{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+ :root body #dashboardShell #pageContent [data-panel=teams] #teamRosterSummary>div{min-height:46px;padding:5px 7px!important}
+ :root body #dashboardShell #pageContent [data-panel=teams] #teamRosterSummary>div strong{font-size:18px}
+ :root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar{grid-template-columns:minmax(0,1fr)}
+ :root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member{padding:7px!important}
+ :root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-btn{min-width:0!important;white-space:normal;padding:4px 6px!important}
+}
