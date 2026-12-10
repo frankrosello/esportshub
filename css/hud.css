@@ -2732,3 +2732,32 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  .eh-setting-range,.eh-voice-range-row{grid-template-columns:minmax(0,1fr) auto}
  .eh-setting-actions>.eh-btn{flex:1 1 auto}
 }
+
+/* Teams workspace: consistent cards, shared controls and responsive roster. */
+:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)!important;gap:18px}
+:root body #dashboardShell #pageContent [data-panel=teams] #selected{min-width:0;align-self:start}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;align-items:stretch}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-roster-section>h3{margin-bottom:10px!important;padding:10px 0!important;letter-spacing:.04em}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;min-width:0;min-height:128px;padding:12px!important;border:1px solid var(--border)!important;background:var(--surface-alt);box-sizing:border-box}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member[hidden]{display:none!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-roster-section[hidden]{display:none!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member>.eh-roster-identity{min-width:0;gap:10px}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-identity>div{min-width:0;overflow-wrap:anywhere}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-avatar{width:40px;height:40px;flex:0 0 40px}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center;padding:0!important;margin:0!important;width:100%}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-roster-role-tag{grid-column:1/-1;justify-self:start}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-btn{min-width:0!important;width:100%;min-height:36px;margin:0!important;text-align:center;padding:6px!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-btn:only-of-type{grid-column:1/-1}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid .eh-roster-actions>.eh-lineup-toggle{grid-column:1/-1}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-faceit{border:1px solid #f47721!important;color:#f47721!important;background:transparent!important;clip-path:none!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-faceit:hover:not(:disabled){background:#f4772120!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.65fr);gap:8px}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar>input,:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar>select{width:100%;min-width:0;margin:0;min-height:38px;box-sizing:border-box}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar>.eh-btn{grid-column:1/-1;justify-self:start;margin:0}
+:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-resources-column>#teamResourcesBody{min-width:0}
+:root body #dashboardShell #pageContent [data-panel=teams] #teamResourcesBody>.eh-btn{display:flex;align-items:center;justify-content:center;min-height:38px;width:100%;margin:6px 0;box-sizing:border-box}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-map-photo-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))!important}
+:root body #dashboardShell #pageContent [data-panel=teams] .eh-map-photo-card figcaption{min-height:32px;overflow-wrap:anywhere}
+@media(max-width:1100px){:root body #dashboardShell #pageContent [data-panel=teams] .hud-team-layout{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:480px){:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid>.eh-roster-member{padding:9px!important}:root body #dashboardShell #pageContent [data-panel=teams] .eh-roster-toolbar{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:320px){:root body #dashboardShell #pageContent [data-panel=teams] .eh-team-player-grid{grid-template-columns:minmax(0,1fr)}}
