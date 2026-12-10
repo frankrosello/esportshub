@@ -135,3 +135,48 @@ dialog.eh-voice-participant-menu .eh-voice-participant-options>button{min-height
 @media(max-width:560px){
  #dashboardShell .eh-voice-device-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Shared HUD calling surfaces: theme tokens, square controls and visible focus. */
+:root body #dashboardShell .eh-voice-dock{--call-bg:var(--bg);--call-panel:var(--surface);--call-control:var(--surface-alt);--call-text:var(--ink);--call-muted:var(--muted);color:var(--ink);background:var(--bg)}
+:root body #dashboardShell .eh-voice-dock .eh-voice-dock-header{background:var(--surface);border-color:var(--border)}
+:root body #dashboardShell .eh-native-voice .eh-native-voice-person{border:1px solid var(--border);background:var(--surface);border-radius:0!important;min-width:0}
+:root body #dashboardShell .eh-native-voice .eh-native-voice-person.is-speaking{border-color:var(--green);box-shadow:inset 3px 0 var(--green)}
+:root body #dashboardShell .eh-native-voice-caption{border-radius:0!important;background:var(--surface-alt);color:var(--ink)}
+:root body #dashboardShell .eh-native-voice button.eh-call-control{min-height:var(--eh-control-height,38px);border-radius:0!important;clip-path:none!important}
+:root body #dashboardShell .eh-native-voice button.eh-call-control:focus-visible{outline:2px solid var(--hud-highlight)!important;outline-offset:-2px}
+:root body #dashboardShell .eh-native-voice button.eh-call-control[aria-pressed=true]:not(.is-leave){background:var(--accent-bg)!important;color:var(--hud-highlight)!important;border-color:var(--hud-highlight)!important}
+:root body #dashboardShell .eh-native-voice button.eh-call-control.is-leave{background:var(--red-bg)!important;color:var(--red)!important;border-color:var(--red)!important}
+:root body #dashboardShell .eh-native-voice button.eh-call-control[hidden]{display:none!important}
+:root body #dashboardShell .eh-voice-dock.is-minimized.is-connected .eh-voice-dock-header{background:var(--green-bg);border-color:var(--border)}
+/* Retain the desktop dock and mobile full-screen presentation. */
+@media(max-width:650px){
+ :root body #dashboardShell #pageContent .eh-voice-dock:not(.is-minimized):not([hidden]){height:100vh!important;height:100dvh!important;box-sizing:border-box}
+ :root body #dashboardShell #pageContent .eh-voice-dock:not(.is-minimized) .eh-native-voice{box-sizing:border-box}
+ :root body #dashboardShell .eh-voice-dock:not(.is-minimized) .eh-native-voice-grid{min-height:0;overflow:auto;overscroll-behavior:contain}
+ :root body #dashboardShell .eh-voice-dock:not(.is-minimized) .eh-native-voice-controls{flex:0 0 auto;max-width:100%;box-sizing:border-box}
+}
+@media(max-width:360px),(max-width:650px) and (max-height:420px){
+ :root body #dashboardShell #pageContent .eh-voice-dock:not(.is-minimized) .eh-voice-dock-header{min-height:36px;gap:5px;padding:4px 6px}
+ :root body #dashboardShell .eh-voice-dock .eh-voice-dock-title strong{font-size:12px}
+ :root body #dashboardShell .eh-voice-dock .eh-voice-dock-title small{font-size:10px}
+ :root body #dashboardShell .eh-voice-dock-header .im-icon{width:28px!important;min-width:28px!important;height:30px!important}
+ :root body #dashboardShell #pageContent .eh-voice-dock:not(.is-minimized) .eh-native-voice{gap:5px;padding:4px 6px;min-height:0}
+ :root body #dashboardShell .eh-voice-dock:not(.is-minimized) .eh-native-voice-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(64px,auto);gap:4px;align-content:start}
+ :root body #dashboardShell .eh-native-voice .eh-native-voice-person{min-height:64px;padding:4px 3px 23px}
+ :root body #dashboardShell .eh-native-voice .eh-native-voice-avatar{width:32px;height:32px;font-size:13px}
+ :root body #dashboardShell .eh-native-voice-caption{left:3px;bottom:3px;max-width:calc(100% - 6px);padding:2px 4px;gap:3px}
+ :root body #dashboardShell .eh-native-voice-caption strong{font-size:10px}
+ :root body #dashboardShell .eh-native-voice-idle{min-height:70px;padding:4px;gap:4px;text-align:center}
+ :root body #dashboardShell .eh-native-voice-idle .eh-native-voice-avatar{width:40px;height:40px;font-size:16px}
+ :root body #dashboardShell .eh-native-voice-idle small{font-size:10px;line-height:1.3}
+ :root body #dashboardShell .eh-native-voice .eh-native-voice-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px 0}
+ :root body #dashboardShell .eh-native-voice button.eh-call-control{flex-direction:row!important;min-width:0!important;min-height:32px!important;padding:3px!important;gap:3px!important;width:100%;white-space:normal}
+ :root body #dashboardShell .eh-native-voice button.eh-call-control .eh-call-label{font-size:9px;white-space:normal;overflow-wrap:anywhere}
+ :root body #dashboardShell .eh-native-voice .eh-call-control .eh-call-circle{width:14px!important;height:14px!important;flex:none}
+ :root body #dashboardShell .eh-native-voice .eh-call-control .eh-call-circle svg{width:14px;height:14px}
+ :root body #dashboardShell .eh-native-voice .eh-call-access{font-size:10px;min-height:24px!important;padding:3px 5px!important;max-width:100%;overflow-wrap:anywhere}
+ :root body #dashboardShell .eh-voice-dock.is-minimized .eh-voice-dock-header{min-height:34px;padding:3px 5px;gap:4px}
+ :root body #dashboardShell .eh-call-progress-text strong{font-size:11px}
+ :root body #dashboardShell .eh-call-progress-text small{font-size:10px}
+ :root body #dashboardShell .eh-call-progress>svg{width:24px!important;height:24px!important;padding:4px}
+}
