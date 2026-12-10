@@ -2946,6 +2946,9 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
 :root body #dashboardShell #pageContent [data-panel="schedule"] .sch-agenda-event-header .sch-event-title{margin:0!important;font-size:clamp(22px,3vw,36px)!important;line-height:1.05!important;overflow-wrap:anywhere}
 .sch-agenda-event-header .sch-opponent{margin:0}
 .sch-agenda-event-when{font-size:13px;color:var(--hud-highlight)}
+.sch-type.eh-result-status{margin:0;line-height:1.5;background:var(--surface-alt)!important;color:var(--ink)!important;border:1px solid var(--border)!important}
+.sch-type.eh-result-status:is([data-result-status="in_progress"],[data-result-status="final"]){background:var(--hud-blue)!important;color:#061922!important;border-color:transparent!important}
+.sch-type.eh-result-status:is([data-result-status="verifying"],[data-result-status="postponed"],[data-result-status="cancelled"]){background:var(--hud-warning)!important;color:#261700!important;border-color:transparent!important}
 .hud-agenda-detail .sch-card-actions{padding-bottom:14px}
 @media(max-width:900px){
  :root body #dashboardShell #pageContent [data-panel="schedule"] .hud-agenda-layout{grid-template-columns:minmax(0,1fr)!important;gap:12px}
