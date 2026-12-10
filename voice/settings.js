@@ -57,7 +57,7 @@ export function mountVoiceSettings(host, accountId, onChange) {
     }
     function row(label,input,extra) {
         const layout = create('label',label);
-        layout.className='eh-voice-setting-row';
+        layout.className='eh-setting-row eh-voice-setting-row';
         layout.append(input);
         if(extra)layout.append(extra);
         return layout;
@@ -74,7 +74,7 @@ export function mountVoiceSettings(host, accountId, onChange) {
             input.setAttribute('aria-valuetext',value.textContent);
         };
         const layout=row(label,input,value);
-        layout.classList.add('eh-voice-range-row');
+        layout.classList.add('eh-setting-range','eh-voice-range-row');
         return layout;
     }
     const supportsSpeaker = typeof HTMLMediaElement.prototype.setSinkId==='function' ||
@@ -196,7 +196,7 @@ export function mountVoiceSettings(host, accountId, onChange) {
         if(uid&&!room)link.title='Open a team call to link this identity.';
     });
     const section=(title)=>{
-        const group=create('section');group.className='eh-voice-setting-section';group.append(create('h3',title));return group;
+        const group=create('section');group.className='eh-setting-section eh-voice-setting-section';group.append(create('h3',title));return group;
     };
     function toggle(name,label,change){
         const control=create('input');control.type='checkbox';control.checked=options[name];
@@ -218,7 +218,7 @@ export function mountVoiceSettings(host, accountId, onChange) {
         note.className='eh-muted';devices.append(note);
     }
     const profiles=section('Input profile');
-    const profileList=create('fieldset');profileList.className='eh-voice-profile-list';
+    const profileList=create('fieldset');profileList.className='eh-setting-choice-list eh-voice-profile-list';
     const profileRadios=new Map();
     const custom=create('div');custom.className='eh-voice-custom-controls';
     const threshold=slider('threshold','Input sensitivity threshold',.001,.1,.001,v=>v.toFixed(3));
@@ -230,7 +230,7 @@ export function mountVoiceSettings(host, accountId, onChange) {
         ['studio','Studio','Use open mic with input processing off.'],
         ['custom','Custom','Set voice activation, processing, and sensitivity yourself.']
     ]){
-        const item=create('label');item.className='eh-voice-profile';
+        const item=create('label');item.className='eh-setting-choice eh-voice-profile';
         const radio=create('input');radio.type='radio';radio.name='eh-voice-input-profile';radio.value=value;radio.checked=options.profile===value;
         radio.onchange=()=>{if(radio.checked){stopTest();save('profile',value);custom.hidden=value!=='custom';}};
         profileRadios.set(value,radio);
