@@ -3312,3 +3312,7 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root body #dashboardShell #pageContent [data-panel=availability].eh-availability-workspace .eh-week-grid>.time{font-size:8px!important}
  :root body #dashboardShell #pageContent :is(.hud-availability-players,#hudDashboardAvailability) .eh-coverage-bars{gap:1px}
 }
+
+/* Competition identity is independent of event result status. */
+#dashboardShell .sch-type[data-event-type="match"][data-match-provider="necc"]{background:#b99ae5!important;color:#201335!important;border:0!important}
+#dashboardShell .sch-type[data-event-type="match"][data-match-provider="faceit"]{background:#ff9853!important;color:#301506!important;border:0!important}
