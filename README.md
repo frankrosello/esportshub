@@ -65,7 +65,7 @@ EsportsHub uses Bai Jamjuree typography, angular HUD panels, violet brand accent
 
 ## Screenshots
 
-These repository screenshots use sample data and may predate the latest roster, messaging and calling redesigns.
+These screenshots show the application running locally with fictional sample data. Messages shows the empty inbox. The 240 × 320 capture shows the dashboard in a desktop browser at feature-phone dimensions.
 
 ### Dashboard
 
@@ -96,10 +96,20 @@ These repository screenshots use sample data and may predate the latest roster, 
 ![Member directory](docs/images/members.png)
 
 ### Organization
-![Organization management](docs/images/organization.png)
+![Organization invitation form](docs/images/organization.png)
 
 ### Settings
 ![Profile settings](docs/images/settings.png)
+
+### Messages
+
+| Desktop inbox | Mobile inbox |
+| --- | --- |
+| ![Desktop Messages inbox](docs/images/messages-desktop.png) | ![Mobile Messages inbox](docs/images/messages-mobile.png) |
+
+### Feature-phone viewport
+
+![Dashboard at 240 × 320](docs/images/feature-phone.png)
 
 </details>
 
