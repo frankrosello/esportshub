@@ -3145,3 +3145,32 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  :root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
  :root body :is(#dashboardShell,.eh-dashboard-maps-dialog) .eh-map-pool-gallery .eh-map-gallery-category{padding:6px!important}
 }
+
+/* One schedule design system: calendar and agenda use the same event details. */
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-calhead{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--hud-highlight);gap:8px}
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-grid{background:var(--bg);gap:2px!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] button.sch-cell{align-content:start;align-items:stretch;flex-wrap:nowrap;flex-direction:column;box-sizing:border-box;box-shadow:none!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] button.sch-cell .sch-num{display:block;flex:0 0 auto!important;align-self:flex-start;min-width:0;min-height:0;width:auto!important;height:auto!important;padding:0!important;line-height:1.25!important;background:none!important;border-radius:0!important;color:var(--ink);font-variant-numeric:tabular-nums}
+:root body #dashboardShell #pageContent [data-panel=schedule] button.sch-cell.today .sch-num{color:var(--hud-highlight)!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] button.sch-cell.today{border-top:2px solid var(--hud-highlight)!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] button.sch-cell.sel{outline:0!important;border-color:var(--hud-highlight)!important;box-shadow:inset 3px 0 var(--hud-highlight)!important;background:var(--accent-bg)!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-event-count{background:var(--hud-purple);border-radius:0!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-dayview{padding:0!important;background:transparent;border:0}
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-dayview>.sch-day{background:var(--surface-alt);border:1px solid var(--border);border-left:3px solid var(--hud-highlight);padding:12px!important;margin:0!important;color:var(--ink)!important;font-size:15px!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-dayview>.sch-day-count{margin:8px 0 12px!important;padding-inline:2px}
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-calendar-details{display:grid;gap:12px;min-width:0}
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-calendar-details>.sch-card{display:block!important;padding:0!important;margin:0!important;min-width:0}
+:root body #dashboardShell #pageContent [data-panel=schedule] .sch-calendar-details .sch-card-body> :not(.sch-agenda-event-header){margin-inline:clamp(14px,2vw,24px)}
+:root body #dashboardShell #pageContent [data-panel=schedule] :is(.hud-agenda-detail,.sch-calendar-details) .sch-card-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch!important;grid-auto-rows:auto;gap:8px!important;padding-top:14px;padding-bottom:14px;border-top:1px solid var(--border)}
+:root body #dashboardShell #pageContent [data-panel=schedule] :is(.hud-agenda-detail,.sch-calendar-details) .sch-card-actions>button{display:flex!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:44px!important;margin:0!important;padding:8px 10px!important;box-sizing:border-box;white-space:normal!important;text-align:center;line-height:1.35!important;border-radius:0!important;clip-path:none!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] :is(.hud-agenda-detail,.sch-calendar-details) .sch-card-actions>button[hidden]{display:none!important}
+:root body #dashboardShell #pageContent [data-panel=schedule] :is(.hud-agenda-detail,.sch-calendar-details) .sch-card-actions>.sch-manage{grid-column:1/-1;width:100%;margin:4px 0 0!important}
+@media(max-width:700px){
+ :root body #dashboardShell #pageContent [data-panel=schedule] button.sch-cell .sch-chip{width:auto!important;min-width:0;max-width:100%;height:4px!important;min-height:4px!important;flex:0 0 4px!important;border-radius:0!important}
+ :root body #dashboardShell #pageContent [data-panel=schedule] button.sch-cell{min-height:52px}
+}
+@media(max-width:360px){
+ :root body #dashboardShell #pageContent [data-panel=schedule] button.sch-cell{min-height:36px}
+ :root body #dashboardShell #pageContent [data-panel=schedule] :is(.hud-agenda-detail,.sch-calendar-details) .sch-card-actions{gap:5px!important}
+ :root body #dashboardShell #pageContent [data-panel=schedule] :is(.hud-agenda-detail,.sch-calendar-details) .sch-card-actions>button{min-height:38px!important;font-size:10px!important;padding:5px!important}
+}
