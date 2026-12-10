@@ -2696,3 +2696,39 @@ dialog.eh-faceit-scoreboard .eh-faceit-series-summary{grid-template-columns:minm
  @media(prefers-reduced-motion:reduce){:root body input[type=checkbox]::before{transition:none!important}}
  @media(forced-colors:active){:root body input[type=checkbox]:not([hidden]):not(.hidden){appearance:auto!important;-webkit-appearance:auto!important;width:18px!important;min-width:18px!important;max-width:18px!important;flex-basis:18px!important}:root body input[type=checkbox]::before{display:none!important}}
 }
+
+/* Shared EsportsHub settings standard, based on Voice & Audio / Messages.
+   Keep feature-specific layout separate from the reusable controls. */
+:root{--eh-control-height:38px;--eh-setting-gap:12px;--eh-setting-pad:10px;--eh-setting-section-gap:18px}
+.eh-setting-section,.eh-voice-setting-section{padding:var(--eh-setting-section-gap) 0;border-top:1px solid var(--border)}
+.eh-setting-section:first-child,.eh-voice-setting-section:first-child{padding-top:0;border-top:0}
+.eh-setting-section>h3,.eh-voice-setting-section>h3{margin:0 0 14px}
+.eh-setting-row,.eh-voice-setting-row{display:flex;align-items:center;justify-content:space-between;gap:var(--eh-setting-gap);padding:8px 0;min-width:0}
+.eh-setting-row[hidden],.eh-voice-setting-row[hidden]{display:none!important}
+.eh-setting-row>:is(input,select,textarea){min-width:0;max-width:100%}
+.eh-setting-field{display:grid;gap:6px;min-width:0}
+.eh-setting-field>:is(input:not([type=checkbox]):not([type=radio]),select,textarea){width:100%;box-sizing:border-box}
+.eh-setting-choice-list{display:grid;gap:6px;margin:0;padding:0;border:0}
+.eh-setting-choice,.eh-voice-profile{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:8px;padding:7px 9px;border:1px solid var(--border);background:var(--surface)}
+.eh-setting-choice:has(input:checked),.eh-voice-profile:has(input:checked){border-color:var(--hud-highlight)!important;background:var(--accent-bg)!important}
+.eh-setting-choice small,.eh-voice-profile small{display:block;color:var(--muted)}
+.eh-setting-range,.eh-voice-range-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.eh-setting-range input[type=range],.eh-voice-range-row input[type=range]{width:100%;min-width:0;accent-color:var(--hud-highlight)}
+.eh-setting-range output,.eh-voice-range-row output{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.eh-setting-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.eh-setting-actions>.eh-btn{min-height:var(--eh-control-height);margin:0!important}
+.eh-setting-dialog>.eh-row:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px}
+.eh-setting-dialog>.eh-row:first-child h2{margin:0;min-width:0}
+.eh-setting-dialog form{display:grid;gap:12px}
+.eh-setting-dialog fieldset{min-width:0}
+.eh-setting-dialog{max-width:calc(100vw - 24px);box-sizing:border-box}
+:root body #dashboardShell [data-panel=settings] .eh-settings-content form :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select),
+:root body dialog.eh-setting-dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select){min-height:var(--eh-control-height);border:1px solid var(--border)!important;border-radius:0!important;background:var(--surface-alt)!important;color:var(--ink);box-sizing:border-box}
+:root body #dashboardShell [data-panel=settings] .eh-settings-content form :is(input,select,textarea):focus-visible,
+:root body dialog.eh-setting-dialog :is(input,select,textarea):focus-visible{outline:2px solid var(--hud-highlight);outline-offset:2px}
+@media(max-width:480px){
+ .eh-setting-row,.eh-voice-setting-row{gap:8px;flex-wrap:wrap}
+ .eh-setting-row>select,.eh-voice-setting-row>select{flex:1 1 100%;width:100%}
+ .eh-setting-range,.eh-voice-range-row{grid-template-columns:minmax(0,1fr) auto}
+ .eh-setting-actions>.eh-btn{flex:1 1 auto}
+}
